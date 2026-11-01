@@ -1,9 +1,10 @@
-import { Suspense, memo, useEffect, useMemo, useRef } from 'react'
+import { Suspense, memo, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { Text, useTexture } from '@react-three/drei'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import { useStore } from '../../store'
+import { store, useStore } from '../../store'
+import { playerState } from '../../lib/playerState'
 import { getGalleryShared, FONT_DISPLAY, FONT_BODY } from './galleryShared'
 
 const FRAME_DEPTH = 0.05
@@ -57,6 +58,7 @@ function PhotoFrame({ photo }) {
       <Suspense fallback={<mesh geometry={shared.unitPlane} material={shared.placeholder} position-z={0.025} scale={[w, h, 1]} />}>
         <PhotoImage photo={photo} />
       </Suspense>
+      {photo.video && <PhotoVideo photo={photo} />}
 
       {/* Label karya di samping kanan */}
       <group position={[labelX, -0.32, 0.006]}>
@@ -81,7 +83,7 @@ function PhotoFrame({ photo }) {
           anchorY="bottom"
           position={[-0.145, -0.078, 0.002]}
         >
-          {Object.values(photo.info ?? {}).slice(0, 2).filter((v) => v && v !== '—').join(' · ') || ' '}
+          {[...Object.values(photo.info ?? {}).slice(0, 2), photo.video && 'video', photo.voice && 'voice note'].filter((v) => v && v !== '—').join(' · ') || ' '}
         </Text>
       </group>
     </group>
@@ -120,6 +122,68 @@ function PhotoImage({ photo }) {
   })
 
   return <mesh ref={ref} geometry={getGalleryShared().unitPlane} material={material} position-z={0.025} scale={[w, h, 1]} />
+}
+
+// Hanya satu video (yang terdekat) diputar dalam satu waktu — hemat dekoder di HP
+const VIDEO_NEAR = 9
+const videoDist = new Map()
+
+/**
+ * Video tanpa suara di atas foto (opsional, `photo.video`). Diputar saat pemain berada di dekatnya;
+ * selama belum ada frame, foto biasa di bawahnya tetap terlihat.
+ */
+function PhotoVideo({ photo }) {
+  const [w, h] = photo.size
+  // Dibuat di efek (bukan useMemo) agar aman saat efek dijalankan ulang (StrictMode)
+  const [media, setMedia] = useState(null)
+  useEffect(() => {
+    const v = document.createElement('video')
+    v.src = photo.video
+    v.muted = true
+    v.loop = true
+    v.playsInline = true
+    v.setAttribute('playsinline', '')
+    v.preload = 'metadata'
+    const tex = new THREE.VideoTexture(v)
+    tex.colorSpace = THREE.SRGBColorSpace
+    const material = new THREE.MeshBasicMaterial({ map: tex, color: '#e6e6e6', toneMapped: false })
+    setMedia({ video: v, material })
+    return () => {
+      videoDist.delete(photo.id)
+      v.pause()
+      v.removeAttribute('src')
+      v.load()
+      tex.dispose()
+      material.dispose()
+    }
+  }, [photo.video, photo.id])
+
+  const ref = useRef()
+  const timer = useRef(Math.random() * 0.5)
+  useFrame((_, dt) => {
+    timer.current -= dt
+    if (timer.current > 0 || !media) return
+    timer.current = 0.5
+    const { video } = media
+    const p = playerState.position
+    const d = Math.hypot(p.x - photo.position[0], p.z - photo.position[2])
+    videoDist.set(photo.id, d)
+    let nearest = null
+    let best = VIDEO_NEAR
+    for (const [id, dist] of videoDist) {
+      if (dist < best) {
+        best = dist
+        nearest = id
+      }
+    }
+    const play = nearest === photo.id && !store.get().openPhotoId
+    if (play && video.paused) video.play().catch(() => {})
+    else if (!play && !video.paused) video.pause()
+    if (ref.current) ref.current.visible = video.readyState >= 2
+  })
+
+  if (!media) return null
+  return <mesh ref={ref} visible={false} geometry={getGalleryShared().unitPlane} material={media.material} position-z={0.027} scale={[w, h, 1]} />
 }
 
 export default memo(PhotoFrame)

@@ -7,7 +7,13 @@ import Lighting from './Lighting'
 import MuseumRoom from './MuseumRoom'
 import Furniture from './Furniture'
 import Player from '../components/character/Player'
+import Partner from '../components/character/Partner'
+import { partnerOf } from '../data/exhibition'
 import Gallery from '../components/gallery/Gallery'
+import BoothCapture from './BoothCapture'
+import ChallengeProps from './ChallengeProps'
+import AmbientParticles from './AmbientParticles'
+import ExtraProps from './ExtraProps'
 
 /**
  * Root scene 3D.
@@ -18,7 +24,10 @@ import Gallery from '../components/gallery/Gallery'
 export default function Experience() {
   const qualityName = useStore((s) => s.settings.quality)
   const coreReady = useStore((s) => s.coreReady)
-  const modalOpen = useStore((s) => !!s.openPhotoId)
+  // Modal foto / kuis / puzzle / daftar tantangan menutupi scene → render hanya bila perlu
+  const modalOpen = useStore((s) => !!s.openPhotoId || s.activeGame === 'quiz' || s.activeGame === 'puzzle' || s.progressOpen)
+  const together = useStore((s) => s.settings.together)
+  const person = useStore((s) => s.settings.person)
   const q = getQuality(qualityName)
 
   return (
@@ -36,15 +45,20 @@ export default function Experience() {
       }}
     >
       <color attach="background" args={['#14120f']} />
+      <BoothCapture />
+      <AmbientParticles />
       <Suspense fallback={null}>
         <Lighting />
         <MuseumRoom />
         <Furniture />
         <Player />
+        {together && <Partner personId={partnerOf(person).id} />}
       </Suspense>
       {coreReady && (
         <Suspense fallback={null}>
           <Gallery />
+          <ChallengeProps />
+          <ExtraProps />
         </Suspense>
       )}
     </Canvas>

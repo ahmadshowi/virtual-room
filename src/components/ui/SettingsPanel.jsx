@@ -2,6 +2,8 @@ import { store, useStore, updateSettings } from '../../store'
 import { QUALITY } from '../../lib/quality'
 import { exhibition } from '../../data/exhibition'
 import { IconClose } from './icons'
+import { resetProgress } from '../../lib/challengeActions'
+import { AMBIENCE } from '../../lib/ambience'
 
 export default function SettingsPanel() {
   const open = useStore((s) => s.settingsOpen)
@@ -49,11 +51,51 @@ export default function SettingsPanel() {
               <button
                 key={p.id}
                 role="radio"
-                aria-checked={settings.person === p.id}
-                className={settings.person === p.id ? 'is-active' : ''}
-                onClick={() => updateSettings({ person: p.id })}
+                aria-checked={!settings.together && settings.person === p.id}
+                className={!settings.together && settings.person === p.id ? 'is-active' : ''}
+                onClick={() => updateSettings({ person: p.id, together: false })}
               >
                 {p.name}
+              </button>
+            ))}
+            <button
+              role="radio"
+              aria-checked={settings.together}
+              className={settings.together ? 'is-active' : ''}
+              onClick={() => updateSettings({ together: true })}
+            >
+              Berdua
+            </button>
+          </div>
+          {settings.together && (
+            <div className="segmented" role="radiogroup" aria-label="Jalan sebagai">
+              {exhibition.people.map((p) => (
+                <button
+                  key={p.id}
+                  role="radio"
+                  aria-checked={settings.person === p.id}
+                  className={settings.person === p.id ? 'is-active' : ''}
+                  onClick={() => updateSettings({ person: p.id })}
+                >
+                  jalan sebagai {p.name}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="settings__row settings__row--stack">
+          <span className="label">Suasana</span>
+          <div className="segmented" role="radiogroup" aria-label="Suasana">
+            {Object.entries(AMBIENCE).map(([key, a]) => (
+              <button
+                key={key}
+                role="radio"
+                aria-checked={settings.ambience === key}
+                className={settings.ambience === key ? 'is-active' : ''}
+                onClick={() => updateSettings({ ambience: key })}
+              >
+                {a.label}
               </button>
             ))}
           </div>
@@ -96,6 +138,18 @@ export default function SettingsPanel() {
           <span>Balik sumbu Y kamera</span>
           <input type="checkbox" className="switch" checked={settings.invertY} onChange={(e) => updateSettings({ invertY: e.target.checked })} />
         </label>
+
+        <div className="settings__row">
+          <span>Tantangan & peti</span>
+          <button
+            className="btn btn--ghost btn--on-dark btn--small"
+            onClick={() => {
+              if (window.confirm('Ulangi semua tantangan dari awal? Amplop, kuis, puzzle, dan peti akan terkunci lagi.')) resetProgress()
+            }}
+          >
+            Ulangi dari awal
+          </button>
+        </div>
 
         <label className="settings__row">
           <span>Tampilkan FPS</span>

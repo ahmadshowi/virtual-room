@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { store } from '../store'
+import { store, requestEmote } from '../store'
+import { interact } from '../lib/challengeActions'
 import { resetKeys, consumeMouse } from '../lib/input'
 import { playUiClick } from '../lib/audio'
 
@@ -37,6 +38,8 @@ export function closePhoto(relockEl) {
  *   E   – duduk di bangku terdekat / buka foto terdekat / berdiri / tutup modal
  *   Esc – tutup modal / tutup pengaturan
  *   H   – tampilkan/sembunyikan panduan kontrol
+ *   P   – photo booth
+ *   G   – dansa (tekan lagi atau bergerak untuk berhenti)
  */
 export function useGameControls(stageRef) {
   useEffect(() => {
@@ -45,17 +48,26 @@ export function useGameControls(stageRef) {
       const s = store.get()
       if (s.phase !== 'playing') return
 
-      if (e.code === 'KeyE') {
+      if (e.code === 'KeyE' && !s.booth) {
         if (s.openPhotoId) closePhoto(stageRef.current)
-        else if (s.settingsOpen) return
+        else if (s.settingsOpen || s.activeGame) return
+        else if (s.nearbyThing) interact(s.nearbyThing)
         else if (!s.seated && s.nearbySeat) store.set({ seated: true })
         else if (s.nearbyPhotoId) openPhoto(s.nearbyPhotoId)
         else if (s.seated) store.set({ seated: false })
       } else if (e.code === 'Escape') {
-        if (s.openPhotoId) closePhoto()
+        if (s.booth) store.set({ booth: false, boothPhoto: null })
+        else if (s.activeGame) store.set({ activeGame: null })
+        else if (s.progressOpen) store.set({ progressOpen: false })
+        else if (s.openPhotoId) closePhoto()
         else if (s.settingsOpen) store.set({ settingsOpen: false })
+      } else if (e.code === 'KeyP' && !s.openPhotoId && !s.settingsOpen) {
+        unlockPointer()
+        store.set({ booth: !s.booth, boothPhoto: null })
       } else if (e.code === 'KeyH' && !s.openPhotoId) {
         store.set({ helpHidden: !s.helpHidden })
+      } else if (e.code === 'KeyG' && !s.openPhotoId && !s.settingsOpen && !s.activeGame) {
+        requestEmote('Dance')
       }
     }
     const onLockChange = () => {

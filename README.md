@@ -59,6 +59,10 @@ Nomor tiket bertambah setiap kali tiket disobek (disimpan di browser).
 | **Scroll** | Mendekat/menjauhkan kamera |
 | **E** | Melihat foto saat berdiri di dekatnya (tekan lagi untuk menutup) |
 | **E** (dekat bangku) | Duduk di bangku — gerak (W A S D) atau E lagi untuk berdiri. Saat duduk, E membuka foto terdekat |
+| **E** (dekat amplop / kios / papan / peti) | Ambil amplop, mainkan kuis / puzzle, buka peti |
+| **E** (dekat gramofon / pohon harapan / meja kenangan) | Putar/jeda musik, baca satu harapan, buka foto acak |
+| **G** | Dansa (tekan lagi atau bergerak untuk berhenti; di mode berdua pasangan ikut berdansa) |
+| **P** | Photo booth |
 | **Esc** | Melepas kursor / menutup modal / menutup pengaturan |
 | **H** | Menampilkan/menyembunyikan panduan kontrol |
 
@@ -72,8 +76,23 @@ Lompat (Space) sengaja tidak dibuat karena tidak dibutuhkan di museum dengan lan
 | **Geser satu jari** di layar | Mengatur arah pandang |
 | **Cubit (pinch)** dua jari | Mendekat/menjauhkan kamera |
 | **Ketuk tombol "Lihat foto"** | Membuka foto terdekat |
+| **Tombol 💃 / 📷** kanan bawah | Dansa / photo booth |
 
 Di HP kualitas grafis default-nya **Rendah** (bisa dinaikkan di Pengaturan).
+
+---
+
+## 3b. Fitur Pengalaman
+
+- **Intro sinematik** — setelah memuat, layar "Ketuk untuk masuk" (sekaligus menyalakan musik), lalu kamera terbang menyusuri museum ±12 detik dengan judul, nama, dan "hari ke-N" bersama. Bisa dilewati (tombol *Lewati* / Esc). Jalur kamera ada di `src/lib/introPath.js`.
+- **Masuk sebagai Showi, Fasya, atau Berdua** — di mode *Berdua* kamu mengendalikan satu orang (pilih di tiket: "jalan sebagai …"), pasangannya ikut menemani: mengikuti jejak langkah (tidak tersangkut di pintu), berdiri di samping saat berhenti, ikut menghadap foto, duduk di sebelahmu, dan ikut berdansa.
+- **Dansa** (tombol 💃 / G) — animasinya dibuat dari kerangka oleh `tools/retarget_animations.mjs` (tanpa file Mixamo tambahan); kaki memakai IK agar tetap menapak lantai.
+- **Properti tambahan** — gramofon di pojok musik (piringan berputar, E = putar/jeda musik), papan neon nama berdua di atasnya, lampu tumbler di plafon kedua galeri (lebih terang saat senja/malam), tali pembatas beludru + balon hati di sekeliling peti, pohon harapan (galeri barat), dan meja kenangan dengan polaroid (galeri timur). Isi harapan, foto di meja, dan tulisan neon diatur di **`src/data/extras.js`**; posisinya di `extraProps` (`museumLayout.js`).
+- **Photo booth** (📷 / P) — kamera pindah ke depan karakter, pilih pose, jepret dengan hitung mundur, hasilnya kartu bergaya polaroid yang bisa disimpan / dibagikan.
+- **Tantangan & peti harta karun** — 5 amplop tersembunyi, kuis, dan puzzle foto. Setiap tantangan yang selesai menyalakan satu permata di tiang peti (tengah aula). Setelah semuanya selesai, peti bisa dibuka: kamera mendekat, tutup terbuka, lalu muncul ucapan dan konfeti, plus opsi menulis surat balasan (diunduh sebagai kartu). **Semua isinya diatur di `src/data/challenges.js`** — soal kuis, foto puzzle, posisi & isi amplop, teks ucapan. Progres tersimpan di browser; ulangi lewat ⚙ Pengaturan → *Ulangi dari awal*.
+- **Suasana Siang / Senja / Malam** — tombol matahari/bulan di kanan atas atau ⚙ Pengaturan. Senja: cahaya jingga + debu keemasan; malam: skylight gelap + kunang-kunang (`src/lib/ambience.js`).
+- **Video & voice note per foto** — tambahkan `video` dan/atau `voice` di `src/data/photos.js` (file di `public/videos/` dan `public/voice/`). Video diputar tanpa suara di bingkai saat didekati (hanya satu video terdekat sekaligus, hemat untuk HP) dan dengan suara di modal; musik otomatis dipelankan.
+- **Musik per ruangan** — isi `music.rooms` (dan opsional `music.chest`) di `src/data/exhibition.js`; lagu berganti dengan pudar saat pindah ruangan / saat peti dibuka.
 
 ---
 
@@ -91,7 +110,9 @@ virtual-museum/
 ├── src/
 │   ├── data/
 │   │   ├── exhibition.js         ← ★ NAMA PASANGAN, TANGGAL, JUDUL — edit di sini
-│   │   ├── photos.js             ← ★ DATA FOTO — edit di sini
+│   │   ├── photos.js             ← ★ DATA FOTO — edit di sini (termasuk video / voice note)
+│   │   ├── challenges.js         ← ★ TANTANGAN & UCAPAN PETI — edit di sini
+│   │   ├── extras.js             ← ★ ISI POHON HARAPAN, MEJA KENANGAN, NEON — edit di sini
 │   │   └── museumLayout.js       ← denah: dinding, lantai, bangku, lampu, titik mulai
 │   ├── museum/                   ← rendering ruangan
 │   │   ├── Experience.jsx        ← <Canvas>, urutan pemuatan bertahap
@@ -110,6 +131,7 @@ virtual-museum/
 │   ├── App.jsx
 │   └── main.jsx
 ├── tools/generate_assets.py      ← (opsional) pembuat tekstur & karya placeholder
+├── tools/compress_textures.mjs ← kompres tekstur GLB ke JPEG (macOS)
 ├── tools/rocketbox/             ← (opsional) pipeline impor avatar Rocketbox
 ├── tools/animations/Soldier.glb ← sumber animasi Mixamo untuk retarget (tidak dimuat website)
 ├── tools/retarget_animations.mjs ← (opsional) retarget antar-karakter Mixamo
@@ -121,7 +143,7 @@ virtual-museum/
 ## 5. Menambahkan / Mengganti Foto
 
 1. **Siapkan file.** Simpan foto ke `public/photos/` (mis. `pantai-bali.jpg`). Sisi terpanjang ±1600–2400 px, JPG kualitas 80–85 sudah cukup tajam.
-2. **(Disarankan) buat thumbnail** sisi terpanjang ±768 px dengan nama yang sama di `public/photos/thumbs/`. Thumbnail inilah yang ditempel di dinding 3D, sehingga memori GPU tetap kecil. Foto besar hanya diunduh saat modal dibuka.
+2. **(Disarankan) buat thumbnail** sisi terpanjang ±640 px (±40 KB, kualitas JPG ±72) dengan nama yang sama di `public/photos/thumbs/`. Thumbnail inilah yang ditempel di dinding 3D, sehingga memori GPU tetap kecil. Foto besar hanya diunduh saat modal dibuka.
 3. **Tambahkan entri** di `src/data/photos.js`:
 
 ```js
@@ -145,9 +167,9 @@ virtual-museum/
 
 Dua nilai pertama di `info` (mis. tanggal & tempat) tampil di label dinding dan di atas judul modal; field tambahan muncul sebagai tabel di modal. Lampu sorot, armatur plafon, label dinding, dan deteksi tombol E otomatis mengikuti data ini. Semua judul & cerita foto yang ada sekarang hanyalah contoh. Jumlah foto yang direkomendasikan: di bawah 50.
 
-Membuat thumbnail cepat (butuh Python + Pillow):
+Membuat thumbnail cepat (butuh Python + Pillow). Thumbnail yang ringan membuat foto di dinding cepat muncul; foto resolusi penuh diunduh diam-diam di latar belakang setelah museum siap:
 ```bash
-python -c "from PIL import Image;import glob,os;[ (lambda im:(im.thumbnail((768,768)),im.save('public/photos/thumbs/'+os.path.basename(p),quality=82)))(Image.open(p)) for p in glob.glob('public/photos/*.jpg')]"
+python -c "from PIL import Image;import glob,os;[ (lambda im:(im.thumbnail((640,640)),im.convert('RGB').save('public/photos/thumbs/'+os.path.basename(p),quality=72,optimize=True)))(Image.open(p)) for p in glob.glob('public/photos/*.jpg')]"
 ```
 
 ---
@@ -162,7 +184,7 @@ Animasi Idle/Walk/Run keduanya diambil dari karakter Mixamo (`tools/animations/S
 - nama tulang hasil ekspor Sketchfab (`Hips_66`) dikembalikan ke nama aslinya;
 - pose rest target (pose-A) diselaraskan ke pose-T sumber per tulang, lalu rotasi dipindahkan di ruang dunia;
 - Idle "kuda-kuda" bawaan Soldier ditenangkan jadi posisi berdiri santai;
-- klip **Sit** (duduk) dibuat langsung dari arah tulang: pinggul setinggi dudukan bangku (`SEAT_HIP`), sudut paha/betis dihitung agar telapak kaki menapak lantai.
+- klip **Sit** (duduk) dan **Dance** dibuat langsung dari arah tulang (`addPoseClip`): pinggul duduk setinggi dudukan bangku (`SEAT_HIP`), kaki dansa memakai IK agar telapak tetap menapak lantai.
 
 Hasilnya sudah tersimpan di `public/models/`, jadi pipeline ini **tidak perlu dijalankan** kecuali ingin ganti avatar.
 
@@ -171,7 +193,8 @@ Kedua model dimuat di awal (±4.6 MB total) supaya ganti karakter di tiket langs
 ### Mengganti dengan avatar ber-rig lain (Ready Player Me / Mixamo)
 
 ```bash
-node tools/retarget_animations.mjs tools/animations/Soldier.glb sumber/Karakter.glb public/models/Showi.glb
+node tools/retarget_animations.mjs tools/animations/Soldier.glb sumber/Karakter.glb tmp/karakter-anim.glb
+node tools/compress_textures.mjs tmp/karakter-anim.glb public/models/Showi.glb   # tekstur besar → JPEG
 ```
 
 ### Mengganti dengan avatar Rocketbox lain

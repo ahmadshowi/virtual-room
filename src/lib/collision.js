@@ -1,4 +1,4 @@
-import { walls, benches, plinths, planters, WALL_HEIGHT } from '../data/museumLayout.js'
+import { walls, benches, plinths, planters, gameProps, extraProps, WALL_HEIGHT } from '../data/museumLayout.js'
 
 /**
  * Collision ringan tanpa physics engine:
@@ -23,6 +23,14 @@ export function buildColliders() {
   }
   for (const p of plinths) list.push({ ...boxFromCenter(p.x, p.z, p.size + 0.04, p.size + 0.04, p.height + 0.8), kind: 'furniture' })
   for (const p of planters) list.push({ ...boxFromCenter(p.x, p.z, 0.75, 0.75, 1.6), kind: 'furniture' })
+  const { chest, quiz, puzzle } = gameProps
+  list.push({ ...boxFromCenter(chest.x, chest.z, chest.size, chest.size, 1.4), kind: 'furniture' })
+  for (const p of [quiz, puzzle]) list.push({ ...boxFromCenter(p.x, p.z, p.w, p.d, 1.6), kind: 'furniture' })
+  const { gramophone, tree, table, rope } = extraProps
+  list.push({ ...boxFromCenter(gramophone.x, gramophone.z, gramophone.size, gramophone.size, 1.2), kind: 'furniture' })
+  list.push({ ...boxFromCenter(tree.x, tree.z, tree.size, tree.size, 2.5), kind: 'furniture' })
+  list.push({ ...boxFromCenter(table.x, table.z, table.w, table.d, 0.9), kind: 'furniture' })
+  list.push({ ...boxFromCenter(rope.x, rope.z, rope.half * 2 + 0.1, rope.half * 2 + 0.1, 1.0), kind: 'furniture' })
   return list
 }
 
@@ -79,6 +87,21 @@ export function raycastColliders(o, dir, maxDist, pad = 0.18) {
     if (t !== null && t < best) best = t
   }
   return best
+}
+
+/** True bila lingkaran radius `r` bisa bergerak lurus dari `a` ke `b` (bidang XZ) tanpa menabrak penghalang */
+export function pathClear(a, b, r) {
+  const dx = b.x - a.x
+  const dz = b.z - a.z
+  const len = Math.hypot(dx, dz)
+  if (len < 1e-4) return true
+  const o = { x: a.x, y: 0.3, z: a.z }
+  const d = { x: dx / len, y: 0, z: dz / len }
+  for (const c of colliders) {
+    const t = rayAABB(o, d, c, r * 0.9)
+    if (t !== null && t < len) return false
+  }
+  return true
 }
 
 function rayAABB(o, d, c, pad) {

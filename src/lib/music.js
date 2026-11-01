@@ -3,14 +3,38 @@
  * Lagu tidak diunduh/disimpan — hanya diputar dari YouTube, jadi butuh internet.
  * Player disiapkan lebih awal (preloadMusic) agar playMusic() bisa dipanggil
  * langsung di dalam gestur klik — wajib di iOS/Safari supaya boleh berbunyi.
+ *
+ * Mendukung lagu per ruangan / lagu khusus peti (exhibition.music.rooms / .chest) dengan
+ * peralihan pudar, dan "ducking" (volume diturunkan) saat video / voice note diputar.
  */
 import { exhibition } from '../data/exhibition'
+
+const FADE_MS = 700
+const DUCK = 0.15 // volume saat video / voice note diputar (relatif)
 
 let player = null
 let ready = false
 let wantPlay = false
 let enabled = true
 let apiPromise = null
+let current = null // track yang sedang dimuat di player
+let wanted = null // track yang diinginkan
+let duck = false
+let fade = 0 // 0..1, dikalikan ke volume
+let fadeTarget = 1
+let timer = null
+let switching = false
+
+const cfg = () => exhibition.music ?? {}
+const defaultTrack = () => (cfg().youtubeId ? { youtubeId: cfg().youtubeId, start: cfg().start ?? 0 } : null)
+
+/** Track untuk kunci ruangan ('west' | 'hall' | 'east') atau 'chest' */
+export function trackFor(key) {
+  const c = cfg()
+  if (key === 'chest' && c.chest?.youtubeId) return c.chest
+  if (c.rooms?.[key]?.youtubeId) return c.rooms[key]
+  return defaultTrack()
+}
 
 function loadApi() {
   if (apiPromise) return apiPromise
@@ -30,15 +54,50 @@ function loadApi() {
   return apiPromise
 }
 
+function applyVolume() {
+  if (!ready) return
+  player.setVolume(Math.round((cfg().volume ?? 0.4) * 100 * fade * (duck ? DUCK : 1)))
+}
+
+/** Volume bergerak halus menuju fadeTarget; saat pudar habis & lagu perlu diganti → ganti */
+function tick() {
+  const step = 50 / FADE_MS
+  fade = fadeTarget > fade ? Math.min(fadeTarget, fade + step) : Math.max(fadeTarget, fade - step)
+  applyVolume()
+  if (switching && fade === 0) {
+    switching = false
+    current = wanted
+    player.loadVideoById({ videoId: current.youtubeId, startSeconds: current.start ?? 0 })
+    if (!(wantPlay && enabled)) player.pauseVideo()
+    fadeTarget = 1
+  }
+  if (fade === fadeTarget && !switching) {
+    clearInterval(timer)
+    timer = null
+  }
+}
+function startTick() {
+  if (!timer) timer = setInterval(tick, 50)
+}
+
 function sync() {
   if (!ready) return
-  if (wantPlay && enabled) player.playVideo()
-  else player.pauseVideo()
+  if (wanted && current && wanted.youtubeId !== current.youtubeId) {
+    switching = true
+    fadeTarget = 0
+    startTick()
+    return
+  }
+  if (wantPlay && enabled) {
+    player.playVideo()
+    fadeTarget = 1
+  } else player.pauseVideo()
+  startTick()
 }
 
 export function preloadMusic() {
-  const id = exhibition.music?.youtubeId
-  if (!id || player) return
+  const first = defaultTrack()
+  if (!first || player) return
   const host = document.createElement('div')
   host.className = 'music-player'
   host.setAttribute('aria-hidden', 'true')
@@ -46,27 +105,35 @@ export function preloadMusic() {
   host.appendChild(target)
   document.body.appendChild(host)
 
+  current = wanted ?? first
+  wanted = current
   player = { playVideo() {}, pauseVideo() {} } // placeholder sampai API siap
   loadApi()
     .then((YT) => {
       player = new YT.Player(target, {
         width: 200,
         height: 200,
-        videoId: id,
+        videoId: current.youtubeId,
         playerVars: {
           autoplay: 0,
           controls: 0,
-          loop: 1,
-          playlist: id, // loop di IFrame API butuh playlist berisi video yang sama
-          start: exhibition.music.start ?? 0,
+          start: current.start ?? 0,
           playsinline: 1,
           disablekb: 1,
         },
         events: {
           onReady: () => {
             ready = true
-            player.setVolume(Math.round((exhibition.music.volume ?? 0.4) * 100))
+            fade = 0
+            applyVolume()
             sync()
+          },
+          // Ulangi lagu saat selesai
+          onStateChange: (e) => {
+            if (e.data === YT.PlayerState.ENDED && current) {
+              player.seekTo(current.start ?? 0, true)
+              player.playVideo()
+            }
           },
         },
       })
@@ -89,4 +156,19 @@ export function stopMusic() {
 export function setMusicEnabled(on) {
   enabled = on
   sync()
+}
+
+/** Ganti lagu sesuai ruangan / peti (pudar keluar → ganti → pudar masuk) */
+export function setMusicTrack(key) {
+  const t = trackFor(key)
+  if (!t) return
+  wanted = t
+  if (!current) current = t
+  sync()
+}
+
+/** Turunkan volume musik selama video / voice note diputar */
+export function setMusicDuck(on) {
+  duck = on
+  applyVolume()
 }

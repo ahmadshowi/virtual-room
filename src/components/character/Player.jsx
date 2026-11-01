@@ -6,17 +6,18 @@ import { keys, stick, consumeMouse } from '../../lib/input'
 import { resolveCircle, raycastColliders } from '../../lib/collision'
 import { playerState } from '../../lib/playerState'
 import { photos } from '../../data/photos'
-import { spawn, benches, WALL_HEIGHT } from '../../data/museumLayout'
+import { spawn, gameProps, WALL_HEIGHT } from '../../data/museumLayout'
+import { findSeat, stepSit, sitStart, sitEnd } from '../../lib/seats'
+import { emoteById } from '../../lib/emotes'
+import { interactables, isAvailable } from '../../lib/challengeActions'
+import { introPose, INTRO_DURATION } from '../../lib/introPath'
+import { WALK_SPEED, RUN_SPEED, ACCEL, TURN_SPEED, playLocomotion, turnTowards } from '../../lib/locomotion'
 import { store, canControl, useStore } from '../../store'
 import { getQuality } from '../../lib/quality'
 import { exhibition, characterUrlFor } from '../../data/exhibition'
 import ReadySignal from '../../museum/ReadySignal'
 
 // ---- Parameter gerak (meter, detik)
-const WALK_SPEED = 1.7
-const RUN_SPEED = 4.2
-const ACCEL = 10 // seberapa cepat mencapai kecepatan target
-const TURN_SPEED = 10 // kecepatan karakter berputar ke arah gerak
 const RADIUS = 0.34 // radius kapsul collision
 
 // ---- Parameter kamera
@@ -33,12 +34,9 @@ const FOV_PORTRAIT = 72 // layar HP tegak: perlebar pandangan agar ruangan tidak
 // ---- Interaksi
 const INTERACT_DIST = 2.8
 
-// ---- Duduk di bangku (dudukan ±0.55 m dalamnya, lihat Furniture.jsx)
-const SEAT_HALF_DEPTH = 0.275
-const SEAT_REACH = 0.8 // jarak maksimum dari tepi bangku untuk bisa duduk
-const SEAT_IN = 0.05 // pinggul sedikit di depan garis tengah dudukan
-const SEAT_TIME = 0.45 // durasi transisi duduk/berdiri (detik)
+// ---- Duduk & mode berdua
 const HEAD_HEIGHT_SEATED = 1.1
+const PARTNER_GAP = 0.6 // jarak minimum ke pasangan
 
 const _v = new THREE.Vector3()
 const _dir = new THREE.Vector3()
@@ -46,42 +44,17 @@ const _origin = new THREE.Vector3()
 const _desired = new THREE.Vector3()
 const _look = new THREE.Vector3()
 const _cine = new THREE.Vector3()
+const _boothPos = new THREE.Vector3()
+const _boothLook = new THREE.Vector3()
 
-/**
- * Bangku terdekat yang bisa diduduki dari posisi `pos`: titik duduk (menghadap keluar dari sisi
- * bangku tempat pemain berdiri) dan titik berdiri di depannya. null bila tidak ada yang cukup dekat.
- */
-function findSeat(pos) {
-  let best = null
-  for (const b of benches) {
-    const c = Math.cos(b.rotY)
-    const sn = Math.sin(b.rotY)
-    const dx = pos.x - b.x
-    const dz = pos.z - b.z
-    const lx = dx * c - dz * sn // sepanjang bangku
-    const lz = dx * sn + dz * c // melintang bangku
-    if (Math.abs(lx) > b.length / 2 + 0.1) continue
-    const edge = Math.abs(lz) - SEAT_HALF_DEPTH
-    if (edge > SEAT_REACH || (best && edge > best.edge)) continue
-    const side = Math.sign(lz) || 1
-    const sx = THREE.MathUtils.clamp(lx, -(b.length / 2 - 0.35), b.length / 2 - 0.35)
-    const toWorld = (z) => new THREE.Vector3(b.x + sx * c + z * sn, 0, b.z - sx * sn + z * c)
-    best = {
-      key: `${b.id}:${side}`,
-      edge,
-      seatPos: toWorld(side * SEAT_IN),
-      standPos: toWorld(side * (SEAT_HALF_DEPTH + RADIUS + 0.05)),
-      // model menghadap -Z pada rotasi 0 → arah hadap = normal sisi bangku
-      seatFacing: Math.atan2(-side * sn, -side * c),
-    }
-  }
-  return best
+function stopEmote(s) {
+  s.emote = null
+  playerState.emote = null
 }
-
-const smoothstep = (t) => t * t * (3 - 2 * t)
 
 function resetToSpawn(s) {
   s.sit = null
+  stopEmote(s)
   s.pos.set(spawn.x, 0, spawn.z)
   s.vel.set(0, 0, 0)
   s.facing = s.yaw = spawn.yaw
@@ -101,7 +74,8 @@ export default function Player() {
   const camera = useThree((s) => s.camera)
   const portrait = useThree((s) => s.size.height > s.size.width)
   const quality = getQuality(useStore((s) => s.settings.quality))
-  const characterUrl = characterUrlFor(useStore((s) => s.settings.person))
+  const person = useStore((s) => s.settings.person)
+  const characterUrl = characterUrlFor(person)
 
   const blobTex = useMemo(() => makeBlobTexture(), [])
   useEffect(() => () => blobTex.dispose(), [blobTex])
@@ -125,6 +99,11 @@ export default function Player() {
     /** null | { mode: 'in' | 'seated' | 'out', t, from, f0, seatPos, standPos, seatFacing } */
     sit: null,
     head: HEAD_HEIGHT,
+    /** null | { id, t, def } — emote yang sedang diputar */
+    emote: null,
+    boothBlend: 0,
+    emoteReq: 0,
+    emoteSerial: 0,
   })
 
   // Data foto untuk deteksi jarak
@@ -155,7 +134,11 @@ export default function Player() {
         st.current.pos.set(x, 0, z)
         if (yaw !== undefined) st.current.yaw = st.current.facing = yaw
       },
-      get: () => ({ x: st.current.pos.x, z: st.current.pos.z, yaw: st.current.yaw, blend: st.current.blend }),
+      get: () => ({ x: st.current.pos.x, z: st.current.pos.z, yaw: st.current.yaw, facing: st.current.facing, blend: st.current.blend }),
+      look(yaw, pitch) {
+        st.current.yaw = yaw
+        if (pitch !== undefined) st.current.pitch = pitch
+      },
     }
     return () => delete window.__player
   }, [])
@@ -223,29 +206,38 @@ export default function Player() {
     const wantSeat = playing && store.get().seated
     if (wantSeat && !s.sit) {
       const seat = findSeat(s.pos)
-      if (seat) s.sit = { mode: 'in', t: 0, from: s.pos.clone(), f0: s.facing, ...seat }
-      else store.set({ seated: false })
+      if (seat) {
+        s.sit = sitStart(s, seat)
+        stopEmote(s)
+      } else store.set({ seated: false })
     } else if (s.sit && s.sit.mode !== 'out' && (!wantSeat || moving)) {
       // Bergerak saat duduk = berdiri
       if (wantSeat) store.set({ seated: false })
-      s.sit = { ...s.sit, mode: 'out', t: 0, from: s.pos.clone(), f0: s.facing }
+      s.sit = sitEnd(s)
     }
-
+    // Transisi duduk/berdiri: geser halus ke titik duduk/berdiri, tanpa collision
     if (s.sit) {
-      // Transisi duduk/berdiri: geser halus ke titik duduk/berdiri, tanpa collision
       s.vel.set(0, 0, 0)
-      const sit = s.sit
-      sit.t = Math.min(1, sit.t + dt / SEAT_TIME)
-      const e = smoothstep(sit.t)
-      if (sit.mode === 'in') {
-        s.pos.lerpVectors(sit.from, sit.seatPos, e)
-        const diff = Math.atan2(Math.sin(sit.seatFacing - sit.f0), Math.cos(sit.seatFacing - sit.f0))
-        s.facing = sit.f0 + diff * e
-        if (sit.t >= 1) sit.mode = 'seated'
-      } else if (sit.mode === 'out') {
-        s.pos.lerpVectors(sit.from, sit.standPos, e)
-        if (sit.t >= 1) s.sit = null
+      stepSit(s, dt)
+    }
+    playerState.seat = s.sit && s.sit.mode !== 'out' ? s.sit : null
+
+    // ------------------------------------------------ emote (gerakan ekspresi)
+    const req = store.get().emoteRequest
+    if (req && req.n !== s.emoteReq) {
+      s.emoteReq = req.n
+      const def = emoteById[req.id]
+      if (s.emote?.id === req.id) stopEmote(s) // pilih lagi = berhenti
+      else if (playing && def && !s.sit) {
+        s.emote = { id: req.id, t: 0, def }
+        playerState.emote = { name: req.id, id: ++s.emoteSerial }
       }
+    }
+    if (s.emote) {
+      const e = s.emote
+      e.t += dt
+      const over = e.def.duration > 0 && e.t > e.def.duration
+      if (moving || !playing || over) stopEmote(s)
     }
 
     const running = moving && (keys.run || stickLen > 0.92)
@@ -264,14 +256,21 @@ export default function Player() {
       s.pos.z += (s.vel.z * dt) / steps
       resolveCircle(s.pos, RADIUS)
     }
+    // Tidak menembus pasangan
+    const partner = playerState.partner
+    if (partner && !s.sit) {
+      const dx = s.pos.x - partner.x
+      const dz = s.pos.z - partner.z
+      const d = Math.hypot(dx, dz)
+      if (d < PARTNER_GAP && d > 1e-4) {
+        s.pos.x += (dx / d) * (PARTNER_GAP - d)
+        s.pos.z += (dz / d) * (PARTNER_GAP - d)
+        resolveCircle(s.pos, RADIUS)
+      }
+    }
 
     // Rotasi karakter halus menuju arah gerak (model menghadap -Z pada rotasi 0)
-    if (speed > 0.15) {
-      const targetFacing = Math.atan2(-s.vel.x, -s.vel.z)
-      let diff = targetFacing - s.facing
-      diff = Math.atan2(Math.sin(diff), Math.cos(diff))
-      s.facing += diff * (1 - Math.exp(-TURN_SPEED * dt))
-    }
+    if (speed > 0.15) s.facing = turnTowards(s.facing, Math.atan2(-s.vel.x, -s.vel.z), TURN_SPEED, dt)
 
     root.current.position.copy(s.pos)
     model.current.rotation.y = s.facing
@@ -281,13 +280,13 @@ export default function Player() {
     const anim = animRef.current
     if (anim) {
       if (s.sit && s.sit.mode !== 'out') anim.play('Sit', 1)
-      else if (speed < 0.2) anim.play('Idle', 1)
-      else if (speed < (WALK_SPEED + RUN_SPEED) / 2) anim.play('Walk', THREE.MathUtils.clamp(speed / WALK_SPEED, 0.5, 1.4))
-      else anim.play('Run', THREE.MathUtils.clamp(speed / RUN_SPEED, 0.7, 1.2))
+      else if (s.emote) anim.play(s.emote.id, 1)
+      else playLocomotion(anim, speed)
     }
 
     playerState.position.copy(s.pos)
     playerState.speed = speed
+    playerState.facing = s.facing
     playerState.viewDir.set(fx, 0, fz)
 
     // ------------------------------------------------ kamera orang ketiga
@@ -319,12 +318,26 @@ export default function Player() {
     // Sembunyikan karakter bila kamera terlalu dekat (mis. terjepit di sudut)
     model.current.visible = s.distCurrent > 0.55
 
-    if (!playing) {
+    if (phase === 'intro') {
+      // Intro sinematik: kamera menyusuri museum, berakhir di pose kamera menu
+      const { introStart } = store.get()
+      const t = introStart === null ? 0 : (performance.now() - introStart) / 1000 / INTRO_DURATION
+      introPose(t, _cine, s.cineLook)
+      if (introStart === null) _cine.y += Math.sin(s.t * 0.4) * 0.08 // menunggu ketukan: melayang pelan
+      camera.position.copy(_cine)
+      camera.lookAt(s.cineLook)
+      s.cineFrom.copy(_cine)
+      s.blend = 0
+      if (t >= 1) store.set({ phase: 'menu' })
+    } else if (!playing) {
       // Kamera menu: membingkai karakter dari depan (tiket ada di sisi kiri layar),
       // dengan gerakan "handheld" yang sangat pelan
-      const drift = Math.sin(s.t * 0.21) * 0.12
+      // goyangan mulai pelan-pelan agar peralihan dari intro tidak meloncat
+      s.menuT = phase === 'menu' ? (s.menuT ?? 0) + dt : 0
+      const sway = Math.min(1, s.menuT / 2.5)
+      const drift = Math.sin(s.menuT * 0.21) * 0.12 * sway
       // (kamera menghadap +Z, jadi sisi kanan layar = arah -X)
-      _cine.set(s.pos.x + 0.45 + drift, 1.45 + Math.sin(s.t * 0.17) * 0.04, s.pos.z - 4.4)
+      _cine.set(s.pos.x + 0.45 + drift, 1.45 + Math.sin(s.menuT * 0.17) * 0.04 * sway, s.pos.z - 4.4)
       camera.position.copy(_cine)
       s.cineLook.set(s.pos.x + 1.7, 1.2, s.pos.z)
       camera.lookAt(s.cineLook)
@@ -340,8 +353,36 @@ export default function Player() {
         _desired.lerpVectors(s.cineLook, _look, e)
         camera.lookAt(_desired)
       } else {
-        camera.position.copy(_v)
-        camera.lookAt(_look)
+        // Kamera fokus: photo booth (depan karakter; berdua membingkai keduanya) atau peti yang dibuka
+        const { booth, activeGame } = store.get()
+        const chestFocus = activeGame === 'chest'
+        s.boothBlend += ((booth || chestFocus ? 1 : 0) - s.boothBlend) * (1 - Math.exp(-(chestFocus ? 2.2 : 4) * dt))
+        if (s.boothBlend > 0.001) {
+          if (chestFocus) {
+            const c = gameProps.chest
+            _boothLook.set(c.x, 1.2, c.z)
+            // dari samping pemain (diputar ±55°) agar karakter tidak menutupi peti
+            const a = Math.atan2(s.pos.x - c.x, s.pos.z - c.z) + 0.95
+            _dir.set(Math.sin(a), 0.55, Math.cos(a))
+            _dir.normalize()
+          } else {
+            const fwdX = -Math.sin(s.facing)
+            const fwdZ = -Math.cos(s.facing)
+            const p2 = playerState.partner
+            const pair = p2 && p2.distanceTo(s.pos) < 2.5
+            _boothLook.set(pair ? (s.pos.x + p2.x) / 2 : s.pos.x, 0.95, pair ? (s.pos.z + p2.z) / 2 : s.pos.z)
+            _dir.set(fwdX, 0.2, fwdZ).normalize()
+          }
+          const want = chestFocus ? 2.2 : playerState.partner && playerState.partner.distanceTo(s.pos) < 2.5 ? 3.1 : 2.5
+          const allowed = Math.max(0.8, raycastColliders(_boothLook, _dir, want))
+          _boothPos.copy(_boothLook).addScaledVector(_dir, allowed)
+          camera.position.lerpVectors(_v, _boothPos, s.boothBlend)
+          _desired.lerpVectors(_look, _boothLook, s.boothBlend)
+          camera.lookAt(_desired)
+        } else {
+          camera.position.copy(_v)
+          camera.lookAt(_look)
+        }
       }
     }
 
@@ -371,6 +412,21 @@ export default function Player() {
 
       const seatKey = playing && !s.sit ? (findSeat(s.pos)?.key ?? null) : null
       if (store.get().nearbySeat !== seatKey) store.set({ nearbySeat: seatKey })
+
+      // Objek tantangan terdekat (amplop, kios kuis, papan puzzle, peti)
+      let thing = null
+      let thingD = Infinity
+      if (playing && !s.sit) {
+        const { progress } = store.get()
+        for (const it of interactables) {
+          const d = Math.hypot(s.pos.x - it.x, s.pos.z - it.z)
+          if (d < it.reach && d < thingD && isAvailable(it, progress)) {
+            thing = it.id
+            thingD = d
+          }
+        }
+      }
+      if (store.get().nearbyThing !== thing) store.set({ nearbyThing: thing })
     }
 
     // Nama ruangan untuk HUD
@@ -378,8 +434,8 @@ export default function Player() {
     if (s.roomTimer <= 0) {
       s.roomTimer = 0.4
       const R = exhibition.rooms
-      const room = s.pos.x < -6 ? R.west : s.pos.x > 6 ? R.east : R.hall
-      if (store.get().room !== room) store.set({ room })
+      const roomKey = s.pos.x < -6 ? 'west' : s.pos.x > 6 ? 'east' : 'hall'
+      if (store.get().roomKey !== roomKey) store.set({ room: R[roomKey], roomKey })
     }
   })
 

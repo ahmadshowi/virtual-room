@@ -6,10 +6,14 @@ import HUD from './components/ui/HUD'
 import PhotoModal from './components/ui/PhotoModal'
 import SettingsPanel from './components/ui/SettingsPanel'
 import FpsCounter from './components/ui/FpsCounter'
+import PhotoBooth from './components/ui/PhotoBooth'
+import IntroOverlay from './components/ui/IntroOverlay'
+import { ProgressPanel, Toast, QuizGame, PuzzleGame, ChestReveal } from './components/ui/ChallengeUI'
 import { store, useStore, canControl } from './store'
 import { installInput } from './lib/input'
 import { setAudioEnabled } from './lib/audio'
-import { preloadMusic, setMusicEnabled } from './lib/music'
+import { preloadFullPhotos } from './lib/preload'
+import { preloadMusic, setMusicEnabled, setMusicTrack } from './lib/music'
 import { useGameControls, lockPointer } from './hooks/useGameControls'
 
 installInput()
@@ -20,14 +24,26 @@ export default function App() {
   const sound = useStore((s) => s.settings.sound)
   const music = useStore((s) => s.settings.music)
   const showFps = useStore((s) => s.settings.showFps)
+  const booth = useStore((s) => s.booth)
+  const roomKey = useStore((s) => s.roomKey)
+  const chestOpen = useStore((s) => s.activeGame === 'chest')
 
   useGameControls(stageRef)
   useEffect(() => setAudioEnabled(sound), [sound])
   useEffect(() => setMusicEnabled(sound && music), [sound, music])
 
-  // Siapkan player musik saat tiket tampil, supaya bisa langsung berbunyi saat tiket disobek
+  // Foto resolusi penuh diunduh di latar belakang setelah museum siap
+  const coreReady = useStore((s) => s.coreReady)
   useEffect(() => {
-    if (phase === 'menu') preloadMusic()
+    if (coreReady) preloadFullPhotos()
+  }, [coreReady])
+
+  // Lagu per ruangan / lagu khusus saat peti dibuka
+  useEffect(() => setMusicTrack(chestOpen ? 'chest' : roomKey), [roomKey, chestOpen])
+
+  // Siapkan player musik sejak intro, supaya bisa langsung berbunyi saat layar diketuk
+  useEffect(() => {
+    if (phase === 'intro' || phase === 'menu') preloadMusic()
   }, [phase])
 
   // Laptop layar sentuh: ikuti input yang terakhir dipakai (jari atau mouse)
@@ -52,8 +68,19 @@ export default function App() {
       </div>
 
       {phase === 'loading' && <LoadingScreen />}
+      {phase === 'intro' && <IntroOverlay />}
       {phase === 'menu' && <TicketIntro stageRef={stageRef} />}
-      {phase === 'playing' && <HUD stageRef={stageRef} />}
+      {phase === 'playing' && !booth && <HUD stageRef={stageRef} />}
+      {phase === 'playing' && <PhotoBooth />}
+      {phase === 'playing' && (
+        <>
+          <ProgressPanel />
+          <QuizGame />
+          <PuzzleGame />
+          <ChestReveal />
+          <Toast />
+        </>
+      )}
       <PhotoModal stageRef={stageRef} />
       <SettingsPanel />
       {showFps && <FpsCounter />}

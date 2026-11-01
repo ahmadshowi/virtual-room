@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { isTouchDevice } from './lib/input'
+import { loadProgress } from './lib/progress'
 
 /**
  * Store global minimalis (tanpa library tambahan).
@@ -33,7 +34,9 @@ const defaultSettings = {
   sensitivity: 1, // 0.4 .. 2
   invertY: false,
   showFps: false,
-  person: 'a', // id orang di data/exhibition.js → menentukan karakter
+  person: 'a', // id orang di data/exhibition.js → karakter yang dikendalikan
+  together: false, // mode berdua: orang satunya ikut menemani
+  ambience: 'siang', // 'siang' | 'senja' | 'malam' (lib/ambience.js)
 }
 
 function loadSettings() {
@@ -47,14 +50,29 @@ function loadSettings() {
 }
 
 export const store = createStore({
-  /** 'loading' → 'menu' → 'playing' */
+  /** 'loading' → 'intro' → 'menu' → 'playing' */
   phase: 'loading',
+  /** Waktu (performance.now) intro sinematik dimulai; null = masih di layar "Ketuk untuk masuk" */
+  introStart: null,
   coreReady: false,
   room: 'Aula Utama',
+  roomKey: null,
   nearbyPhotoId: null,
   /** Bangku terdekat yang bisa diduduki ('id:sisi') & status duduk */
   nearbySeat: null,
   seated: false,
+  /** Permintaan emote dari UI/keyboard: { id, n } — n naik setiap permintaan */
+  emoteRequest: null,
+  /** Tantangan: objek interaktif terdekat, permainan yang terbuka, progres, notifikasi */
+  nearbyThing: null,
+  activeGame: null, // null | 'quiz' | 'puzzle' | 'chest'
+  progressOpen: false,
+  progress: loadProgress(),
+  toast: null, // { title, body, n }
+  /** Photo booth: kamera di depan karakter; boothShot naik tiap jepretan, boothPhoto = hasil (data URL) */
+  booth: false,
+  boothShot: 0,
+  boothPhoto: null,
   openPhotoId: null,
   pointerLocked: false,
   settingsOpen: false,
@@ -81,5 +99,11 @@ export function updateSettings(patch) {
 /** True bila pemain boleh bergerak (tidak ada modal / menu terbuka) */
 export function canControl() {
   const s = store.get()
-  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen
+  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen && !s.booth && !s.activeGame
+}
+
+/** Minta karakter memutar emote (lihat lib/emotes.js) */
+export function requestEmote(id) {
+  const n = (store.get().emoteRequest?.n ?? 0) + 1
+  store.set({ emoteRequest: { id, n } })
 }

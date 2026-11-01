@@ -99,5 +99,24 @@ export const wallTexts = [
   },
 ]
 
+/**
+ * Properti tantangan (isinya di data/challenges.js). Sisi depan = +Z lokal;
+ * rotY Math.PI = menghadap utara (-Z).
+ */
+export const gameProps = {
+  chest: { x: 0, z: 0, size: 0.75 }, // tiang + peti di tengah aula
+  quiz: { x: -12, z: 10.7, rotY: Math.PI, w: 0.9, d: 0.6 }, // kios kuis di galeri barat
+  puzzle: { x: 12, z: 10.7, rotY: Math.PI, w: 1.2, d: 0.7 }, // papan puzzle di galeri timur
+}
+
+/** Properti tambahan (isinya di data/extras.js) */
+export const extraProps = {
+  gramophone: { x: 3.4, z: 8.6, rotY: Math.PI, size: 0.7 }, // pojok musik dekat pintu masuk
+  neon: { x: 3.4, y: 2.55, z: 11.84, rotY: Math.PI }, // di dinding selatan, di atas gramofon
+  tree: { x: -15.6, z: 9.4, size: 1.2 }, // pohon harapan, pojok galeri barat
+  table: { x: 15.4, z: 9.7, rotY: Math.PI, w: 1.5, d: 0.85 }, // meja kenangan, pojok galeri timur
+  rope: { x: 0, z: 0, half: 1.05 }, // tali pembatas beludru di sekeliling peti
+}
+
 /** Titik mulai. yaw 0 = menghadap utara (-Z) */
 export const spawn = { x: 0, z: 7.6, yaw: 0 }

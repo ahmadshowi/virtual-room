@@ -21,7 +21,8 @@ export function getGalleryShared() {
       white: new THREE.MeshStandardMaterial({ color: '#efebe5', roughness: 0.6 }),
     },
     matBoard: new THREE.MeshStandardMaterial({ color: '#f6f3ee', roughness: 0.95 }),
-    placeholder: new THREE.MeshStandardMaterial({ color: '#8d8880', roughness: 0.9 }),
+    // Tampil selama foto masih diunduh — senada dengan passe-partout agar tidak terlihat rusak
+    placeholder: new THREE.MeshStandardMaterial({ color: '#e4ded4', roughness: 0.95 }),
     wash: new THREE.MeshBasicMaterial({
       map: wallWashTexture(),
       transparent: true,

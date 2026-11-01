@@ -238,12 +238,13 @@ for (const clip of CLIPS) {
   console.log(`${clip}: ${frames} frame, ${duration.toFixed(2)} s`)
 }
 
-// ---- Klip 'Sit': pose duduk statis, dibuat dari arah tulang (Soldier tidak punya animasi duduk).
-// Karakter menghadap -Z, kiri = -X. Pinggul diletakkan setinggi SEAT_HIP (dudukan bangku ±0.53 m),
-// lalu sudut paha/betis dihitung agar telapak kaki tetap menapak lantai.
+// ---- Klip pose buatan: Sit + Dance (Soldier hanya punya Idle/Walk/Run).
+// Setiap klip didefinisikan sebagai fungsi waktu → arah global tulang yang diinginkan.
+// Karakter menghadap -Z, kiri = -X (sx = -1 untuk Left, +1 untuk Right).
 {
   const v3 = (x, y, z) => new THREE.Vector3(x, y, z).normalize()
   const pos = (n) => tgtT.pos.get(P + n)
+  const SIDES = [['Left', -1], ['Right', 1]]
   /** Arah tulang di pose-T sumber (= arah tulang target di pose-T-nya) */
   const dirOf = (name) => {
     const c = mainChild(T, T.byName[name])
@@ -251,69 +252,137 @@ for (const clip of CLIPS) {
     const b = c && S.byName[srcName(c.getName())]
     return a && b ? srcT.pos.get(b.getName()).clone().sub(srcT.pos.get(a.getName())).normalize() : null
   }
-  const want = {
-    [P + 'Spine']: v3(0, 1, 0.06),
-    [P + 'Spine1']: v3(0, 1, 0.04),
-    [P + 'Spine2']: v3(0, 1, 0),
-    [P + 'Neck']: v3(0, 1, -0.08),
-    [P + 'Head']: v3(0, 1, -0.05),
-  }
-  for (const [S_, sx] of [['Left', -1], ['Right', 1]]) {
-    const upLegY = SEAT_HIP + pos(S_ + 'UpLeg').y - pos('Hips').y
-    const L1 = pos(S_ + 'UpLeg').distanceTo(pos(S_ + 'Leg'))
-    const L2 = pos(S_ + 'Leg').distanceTo(pos(S_ + 'Foot'))
-    const drop = upLegY - pos(S_ + 'Foot').y
-    let dU = v3(sx * 0.04, -0.12, -1)
-    let dL
-    const need = drop - L1 * -dU.y
-    if (need <= L2) {
-      const c = need / L2
-      dL = new THREE.Vector3(0, -c, -Math.sqrt(1 - c * c)) // betis condong ke depan
-    } else {
-      const s = Math.min(0.8, (drop - L2) / L1)
-      dU = new THREE.Vector3(sx * 0.04, -s, -Math.sqrt(1 - s * s)).normalize() // paha menurun
-      dL = new THREE.Vector3(0, -1, 0)
+  /** IK 2 tulang: paha & betis agar telapak tetap di posisi rest saat pinggul bergeser ke `hips` */
+  function legsIK(want, hips) {
+    const off = hips.clone().sub(pos('Hips'))
+    for (const [s] of SIDES) {
+      const up = pos(s + 'UpLeg').clone().add(off)
+      const foot = pos(s + 'Foot')
+      const L1 = pos(s + 'UpLeg').distanceTo(pos(s + 'Leg'))
+      const L2 = pos(s + 'Leg').distanceTo(pos(s + 'Foot'))
+      const v = foot.clone().sub(up)
+      const D = Math.min(v.length(), L1 + L2 - 1e-4)
+      v.normalize()
+      const a = Math.acos(THREE.MathUtils.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1))
+      const axis = new THREE.Vector3().crossVectors(v, new THREE.Vector3(0, 0, -1)).normalize()
+      // lutut menekuk ke depan (-Z)
+      const kneeDir = v.clone().applyAxisAngle(axis, a)
+      const knee = up.clone().addScaledVector(kneeDir, L1)
+      want[P + s + 'UpLeg'] = kneeDir
+      want[P + s + 'Leg'] = foot.clone().sub(knee).normalize()
     }
-    Object.assign(want, {
-      [P + S_ + 'UpLeg']: dU,
-      [P + S_ + 'Leg']: dL,
-      [P + S_ + 'Arm']: v3(sx * 0.15, -1, -0.3),
-      [P + S_ + 'ForeArm']: v3(sx * 0.05, -0.45, -1),
-      [P + S_ + 'Hand']: v3(sx * 0.02, -0.7, -1),
-    })
+    return want
   }
 
-  const G = new Map()
-  const rotOut = new Map()
-  for (const n of T.order) {
-    const name = n.getName()
-    if (!T.isBone(n)) continue
-    const parent = T.parent.get(n)
-    const parentG = G.get(parent.getName()) ?? tgtT.rot.get(parent.getName())
-    let g
-    const d = want[name] && dirOf(name)
-    if (d) g = new THREE.Quaternion().setFromUnitVectors(d, want[name]).multiply(tgtT.rot.get(name))
-    else if (/(Hips|Foot|ToeBase)$/.test(name)) g = tgtT.rot.get(name).clone() // tegak / telapak rata
-    else g = parentG.clone().multiply(tgtT.rot.get(parent.getName()).clone().invert().multiply(tgtT.rot.get(name))) // ikut induk
-    G.set(name, g)
-    rotOut.set(name, parentG.clone().invert().multiply(g).normalize())
+  /** Pose → rotasi lokal per tulang + translasi lokal pinggul */
+  function solve({ want, hips = pos('Hips').clone(), hipsRot = null }) {
+    const G = new Map()
+    const rot = new Map()
+    for (const n of T.order) {
+      const name = n.getName()
+      if (!T.isBone(n)) continue
+      const parent = T.parent.get(n)
+      const parentG = G.get(parent.getName()) ?? tgtT.rot.get(parent.getName())
+      let g
+      const d = want[name] && dirOf(name)
+      if (d) g = new THREE.Quaternion().setFromUnitVectors(d, want[name]).multiply(tgtT.rot.get(name))
+      else if (/Hips$/.test(name)) g = (hipsRot ? hipsRot.clone() : new THREE.Quaternion()).multiply(tgtT.rot.get(name))
+      else if (/(Foot|ToeBase)$/.test(name)) g = tgtT.rot.get(name).clone() // telapak rata
+      else g = parentG.clone().multiply(tgtT.rot.get(parent.getName()).clone().invert().multiply(tgtT.rot.get(name))) // ikut induk
+      G.set(name, g)
+      rot.set(name, parentG.clone().invert().multiply(g).normalize())
+    }
+    const hipsNode = T.byName[P + 'Hips']
+    const local = hips.clone().applyMatrix4(globalsMatrixOf(T, T.parent.get(hipsNode)).invert())
+    return { rot, hip: local.toArray() }
   }
 
-  const a = tgt.createAnimation('Sit')
-  const input = tgt.createAccessor().setType('SCALAR').setArray(new Float32Array([0, 1])).setBuffer(buffer)
-  for (const b of bones) {
-    const q = rotOut.get(b.getName()).toArray()
-    const out = tgt.createAccessor().setType('VEC4').setArray(new Float32Array([...q, ...q])).setBuffer(buffer)
-    const s = tgt.createAnimationSampler().setInput(input).setOutput(out).setInterpolation('LINEAR')
-    a.addSampler(s).addChannel(tgt.createAnimationChannel().setTargetNode(b).setTargetPath('rotation').setSampler(s))
+  function addPoseClip(name, duration, poseAt, fps = 20) {
+    const frames = duration > 0 ? Math.round(duration * fps) + 1 : 2
+    const times = new Float32Array(frames)
+    const rotOut = new Map(bones.map((b) => [b.getName(), new Float32Array(frames * 4)]))
+    const hipOut = new Float32Array(frames * 3)
+    for (let f = 0; f < frames; f++) {
+      const t = duration > 0 ? f / fps : f
+      times[f] = t
+      const { rot, hip } = solve(poseAt(duration > 0 ? t : 0))
+      for (const b of bones) {
+        const q = rot.get(b.getName())
+        const arr = rotOut.get(b.getName())
+        if (f > 0 && q.x * arr[f * 4 - 4] + q.y * arr[f * 4 - 3] + q.z * arr[f * 4 - 2] + q.w * arr[f * 4 - 1] < 0) q.set(-q.x, -q.y, -q.z, -q.w)
+        arr.set(q.toArray(), f * 4)
+      }
+      hipOut.set(hip, f * 3)
+    }
+    const a = tgt.createAnimation(name)
+    const input = tgt.createAccessor().setType('SCALAR').setArray(times).setBuffer(buffer)
+    for (const b of bones) {
+      const out = tgt.createAccessor().setType('VEC4').setArray(rotOut.get(b.getName())).setBuffer(buffer)
+      const s = tgt.createAnimationSampler().setInput(input).setOutput(out).setInterpolation('LINEAR')
+      a.addSampler(s).addChannel(tgt.createAnimationChannel().setTargetNode(b).setTargetPath('rotation').setSampler(s))
+    }
+    const ho = tgt.createAccessor().setType('VEC3').setArray(hipOut).setBuffer(buffer)
+    const hs = tgt.createAnimationSampler().setInput(input).setOutput(ho).setInterpolation('LINEAR')
+    a.addSampler(hs).addChannel(tgt.createAnimationChannel().setTargetNode(T.byName[P + 'Hips']).setTargetPath('translation').setSampler(hs))
+    console.log(`${name}: pose buatan, ${frames} frame`)
   }
-  const hips = T.byName[P + 'Hips']
-  const world = new THREE.Vector3(pos('Hips').x, SEAT_HIP, pos('Hips').z)
-  const local = world.applyMatrix4(globalsMatrixOf(T, T.parent.get(hips)).invert()).toArray()
-  const hipOut = tgt.createAccessor().setType('VEC3').setArray(new Float32Array([...local, ...local])).setBuffer(buffer)
-  const hs = tgt.createAnimationSampler().setInput(input).setOutput(hipOut).setInterpolation('LINEAR')
-  a.addSampler(hs).addChannel(tgt.createAnimationChannel().setTargetNode(hips).setTargetPath('translation').setSampler(hs))
-  console.log('Sit: pose duduk statis')
+
+  // ---------- Sit: pinggul setinggi SEAT_HIP, sudut paha/betis dihitung agar telapak menapak lantai
+  addPoseClip('Sit', 0, () => {
+    const want = {
+      [P + 'Spine']: v3(0, 1, 0.06),
+      [P + 'Spine1']: v3(0, 1, 0.04),
+      [P + 'Spine2']: v3(0, 1, 0),
+      [P + 'Neck']: v3(0, 1, -0.08),
+      [P + 'Head']: v3(0, 1, -0.05),
+    }
+    for (const [s, sx] of SIDES) {
+      const upLegY = SEAT_HIP + pos(s + 'UpLeg').y - pos('Hips').y
+      const L1 = pos(s + 'UpLeg').distanceTo(pos(s + 'Leg'))
+      const L2 = pos(s + 'Leg').distanceTo(pos(s + 'Foot'))
+      const drop = upLegY - pos(s + 'Foot').y
+      let dU = v3(sx * 0.04, -0.12, -1)
+      let dL
+      const need = drop - L1 * -dU.y
+      if (need <= L2) {
+        const c = need / L2
+        dL = new THREE.Vector3(0, -c, -Math.sqrt(1 - c * c)) // betis condong ke depan
+      } else {
+        const k = Math.min(0.8, (drop - L2) / L1)
+        dU = new THREE.Vector3(sx * 0.04, -k, -Math.sqrt(1 - k * k)).normalize() // paha menurun
+        dL = new THREE.Vector3(0, -1, 0)
+      }
+      Object.assign(want, {
+        [P + s + 'UpLeg']: dU,
+        [P + s + 'Leg']: dL,
+        [P + s + 'Arm']: v3(sx * 0.15, -1, -0.3),
+        [P + s + 'ForeArm']: v3(sx * 0.05, -0.45, -1),
+        [P + s + 'Hand']: v3(sx * 0.02, -0.7, -1),
+      })
+    }
+    return { want, hips: new THREE.Vector3(pos('Hips').x, SEAT_HIP, pos('Hips').z) }
+  })
+
+  // ---------- Dance: memantul tiap ketukan, pinggul bergoyang, lengan memompa bergantian
+  addPoseClip('Dance', 2, (t) => {
+    const beat = Math.abs(Math.sin(t * Math.PI * 2)) // 2 ketukan per detik
+    const sway = Math.sin(t * Math.PI) // kiri-kanan tiap 2 ketukan
+    const hips = pos('Hips').clone().add(new THREE.Vector3(sway * 0.05, -0.03 - 0.05 * (1 - beat), 0))
+    const want = {
+      [P + 'Spine']: v3(-sway * 0.12, 1, 0),
+      [P + 'Spine1']: v3(-sway * 0.1, 1, 0),
+      [P + 'Spine2']: v3(-sway * 0.05, 1, 0),
+      [P + 'Head']: v3(sway * 0.1, 1, -0.1 + 0.15 * (1 - beat)),
+    }
+    for (const [s, sx] of SIDES) {
+      const pump = Math.sin(t * Math.PI * 2 + (sx > 0 ? 0 : Math.PI))
+      want[P + s + 'Arm'] = v3(sx * 0.35, -0.85, -0.25 * pump)
+      want[P + s + 'ForeArm'] = v3(sx * 0.1, 0.15 + 0.3 * pump, -1)
+      want[P + s + 'Hand'] = v3(sx * 0.05, 0.25 + 0.3 * pump, -1)
+    }
+    legsIK(want, hips)
+    return { want, hips, hipsRot: new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), sway * 0.15) }
+  })
 }
 
 function globalsMatrixOf(R, node) {

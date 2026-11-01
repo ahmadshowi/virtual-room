@@ -38,6 +38,16 @@ export const exhibition = {
     artist: 'Stephen Sanchez',
     volume: 0.35, // 0..1
     start: 0, // detik awal lagu
+
+    /**
+     * Opsional: lagu berbeda per ruangan (kunci sama dengan `rooms` di atas). Ruangan yang
+     * tidak diisi memakai lagu utama. Lagu berganti dengan pudar saat pindah ruangan. Contoh:
+     *   west: { youtubeId: 'xxxxxxxxxxx', title: 'Judul', artist: 'Penyanyi', start: 0 },
+     */
+    rooms: {},
+
+    /** Opsional: lagu khusus saat peti harta karun dibuka, mis. { youtubeId: 'xxxxxxxxxxx', start: 30 } */
+    chest: null,
   },
 
   /** Panel teks di dinding aula */
@@ -61,6 +71,11 @@ export const characters = {
 
 export function personById(id) {
   return exhibition.people.find((p) => p.id === id) ?? exhibition.people[0]
+}
+
+/** Orang satunya (pasangan) dari `personId` */
+export function partnerOf(personId) {
+  return exhibition.people.find((p) => p.id !== personId) ?? exhibition.people[1]
 }
 
 export function characterUrlFor(personId) {

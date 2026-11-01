@@ -1,4 +1,7 @@
 import { useEffect, useMemo } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useStore } from '../store'
+import { getAmbience } from '../lib/ambience'
 import * as THREE from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import { walls, floors, HALL, WALL_HEIGHT } from '../data/museumLayout'
@@ -12,6 +15,16 @@ import { useMuseumMaterials } from './useMuseumMaterials'
  */
 export default function MuseumRoom() {
   const m = useMuseumMaterials()
+  const ambienceName = useStore((s) => s.settings.ambience)
+
+  // Warna panel skylight mengikuti suasana (siang / senja / malam)
+  const target = useMemo(() => new THREE.Color(), [])
+  useFrame((_, dt) => {
+    const a = getAmbience(ambienceName)
+    const k = 1 - Math.exp(-2.5 * dt)
+    m.lightPanel.emissive.lerp(target.set(a.panel.color), k)
+    m.lightPanel.emissiveIntensity += (a.panel.intensity - m.lightPanel.emissiveIntensity) * k
+  })
 
   const geo = useMemo(() => {
     // ---- Dinding: satu geometri gabungan untuk semua dinding

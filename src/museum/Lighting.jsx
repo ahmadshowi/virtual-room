@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useFrame, useThree } from '@react-three/fiber'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -7,6 +7,7 @@ import { photos } from '../data/photos'
 import { playerState } from '../lib/playerState'
 import { useStore } from '../store'
 import { getQuality } from '../lib/quality'
+import { getAmbience } from '../lib/ambience'
 
 /**
  * Pencahayaan museum (anggaran lampu dijaga ketat):
@@ -18,14 +19,43 @@ import { getQuality } from '../lib/quality'
  */
 export default function Lighting() {
   const quality = getQuality(useStore((s) => s.settings.quality))
+  const hemi = useRef()
+  const points = useRef([])
+  const key = useRef()
+  const { gl, scene } = useThree()
+  const ambienceName = useStore((s) => s.settings.ambience)
+
+  // Peralihan suasana yang halus (warna & intensitas di-lerp tiap frame)
+  const tmp = useMemo(() => ({ c: new THREE.Color() }), [])
+  useFrame((_, dt) => {
+    const a = getAmbience(ambienceName)
+    const k = 1 - Math.exp(-2.5 * dt)
+    if (hemi.current) {
+      hemi.current.color.lerp(tmp.c.set(a.hemi.sky), k)
+      hemi.current.groundColor.lerp(tmp.c.set(a.hemi.ground), k)
+      hemi.current.intensity += (a.hemi.intensity - hemi.current.intensity) * k
+    }
+    points.current.forEach((p, i) => {
+      if (!p) return
+      p.color.lerp(tmp.c.set(a.room.color), k)
+      p.intensity += (roomLights[i].intensity * a.room.scale - p.intensity) * k
+    })
+    if (key.current) {
+      key.current.color.lerp(tmp.c.set(a.key.color), k)
+      key.current.intensity += (a.key.intensity - key.current.intensity) * k
+    }
+    scene.environmentIntensity += (a.env - scene.environmentIntensity) * k
+    gl.toneMappingExposure += (a.exposure - gl.toneMappingExposure) * k
+  })
+
   return (
     <>
       <EnvironmentMap />
-      <hemisphereLight args={['#fff4e6', '#8a7a68', 0.55]} />
+      <hemisphereLight ref={hemi} args={['#fff4e6', '#8a7a68', 0.55]} />
       {roomLights.map((l, i) => (
-        <pointLight key={i} position={[l.x, WALL_HEIGHT - 0.7, l.z]} color="#ffdcb4" intensity={l.intensity} decay={2} />
+        <pointLight key={i} ref={(el) => (points.current[i] = el)} position={[l.x, WALL_HEIGHT - 0.7, l.z]} color="#ffdcb4" intensity={l.intensity} decay={2} />
       ))}
-      <KeyLight castShadow={quality.shadows} mapSize={quality.shadowMapSize} />
+      <KeyLight ref={key} castShadow={quality.shadows} mapSize={quality.shadowMapSize} />
       {quality.spotlights > 0 && <SpotlightPool count={quality.spotlights} key={quality.spotlights} />}
     </>
   )
@@ -54,8 +84,9 @@ function EnvironmentMap() {
   return null
 }
 
-function KeyLight({ castShadow, mapSize }) {
+const KeyLight = forwardRef(function KeyLight({ castShadow, mapSize }, ref) {
   const light = useRef()
+  useImperativeHandle(ref, () => light.current)
   const target = useMemo(() => new THREE.Object3D(), [])
   const scene = useThree((s) => s.scene)
 
@@ -92,7 +123,7 @@ function KeyLight({ castShadow, mapSize }) {
       shadow-camera-far={20}
     />
   )
-}
+})
 
 /**
  * Lampu sorot real-time dengan jumlah tetap (jumlah lampu tetap = shader tidak

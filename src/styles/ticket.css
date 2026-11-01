@@ -396,3 +396,10 @@
     transform: rotate(-1.2deg) scale(0.66);
   }
 }
+
+.who__lead {
+  flex-basis: 100%;
+  margin: -2px 0 0 30px;
+  font-size: 11px;
+  color: var(--ink-t2);
+}

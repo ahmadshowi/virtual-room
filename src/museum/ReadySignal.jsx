@@ -10,7 +10,7 @@ export default function ReadySignal() {
     // Beri 1 frame agar shader sempat dikompilasi sebelum loading screen hilang
     const id = requestAnimationFrame(() => {
       const s = store.get()
-      store.set({ coreReady: true, phase: s.phase === 'loading' ? 'menu' : s.phase })
+      store.set({ coreReady: true, phase: s.phase === 'loading' ? 'intro' : s.phase })
     })
     return () => cancelAnimationFrame(id)
   }, [])

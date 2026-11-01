@@ -15,6 +15,10 @@
  *   size        [lebar, tinggi] area gambar dalam meter (bingkai ditambahkan di luar)
  *   frame       (opsional) 'dark' | 'oak' | 'white'
  *   info        (opsional) objek bebas, mis. { Tanggal, Tempat } — tampil di label & modal
+ *   video       (opsional) path video, mis. '/videos/pantai.mp4' — diputar tanpa suara di bingkai saat
+ *               didekati, dan dengan suara di modal. Pakai MP4 (H.264), ±720p, < 15 MB, durasi pendek.
+ *   voice       (opsional) path voice note, mis. '/voice/pantai.m4a' (atau .mp3) — diputar di modal;
+ *               musik latar otomatis dipelankan selama video / voice note berbunyi.
  *
  * Batas permukaan dinding (bagian dalam):
  *   Dinding barat x = -17.85 (FACING.EAST)   Dinding timur x = 17.85 (FACING.WEST)

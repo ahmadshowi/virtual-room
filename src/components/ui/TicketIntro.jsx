@@ -44,6 +44,7 @@ function barcodeFor(seed) {
 export default function TicketIntro({ stageRef }) {
   const quality = useStore((s) => s.settings.quality)
   const person = useStore((s) => s.settings.person)
+  const together = useStore((s) => s.settings.together)
   const [torn, setTorn] = useState(false)
   const visit = useMemo(() => readVisits() + 1, [])
   const ticketNo = pad(visit + 120, 6)
@@ -103,9 +104,9 @@ export default function TicketIntro({ stageRef }) {
                   key={p.id}
                   type="button"
                   role="radio"
-                  aria-checked={person === p.id}
-                  className={`who ${person === p.id ? 'is-picked' : ''}`}
-                  onClick={() => updateSettings({ person: p.id })}
+                  aria-checked={!together && person === p.id}
+                  className={`who ${!together && person === p.id ? 'is-picked' : ''}`}
+                  onClick={() => updateSettings({ person: p.id, together: false })}
                 >
                   <span className="who__box" aria-hidden="true">
                     <svg viewBox="0 0 24 24">
@@ -116,6 +117,35 @@ export default function TicketIntro({ stageRef }) {
                   <span className="who__kind mono">{characters[p.character].label}</span>
                 </button>
               ))}
+              <button
+                type="button"
+                role="radio"
+                aria-checked={together}
+                className={`who ${together ? 'is-picked' : ''}`}
+                onClick={() => updateSettings({ together: true })}
+              >
+                <span className="who__box" aria-hidden="true">
+                  <svg viewBox="0 0 24 24">
+                    <path d="M4 13.5c2.2 1.4 3.6 3 4.6 5.2C11 12.8 14.9 8 20.5 4.5" />
+                  </svg>
+                </span>
+                <span className="who__name">Berdua</span>
+                <span className="who__kind mono">bareng</span>
+              </button>
+              {together && (
+                <p className="who__lead">
+                  jalan sebagai{' '}
+                  {exhibition.people.map((p, i) => (
+                    <span key={p.id}>
+                      {i > 0 && ' / '}
+                      <button type="button" className={`fine-opt ${person === p.id ? 'is-on' : ''}`} onClick={() => updateSettings({ person: p.id })}>
+                        {p.name}
+                      </button>
+                    </span>
+                  ))}
+                  , yang satunya ikut menemani
+                </p>
+              )}
             </fieldset>
 
             <p className="ticket__fine">
@@ -136,7 +166,8 @@ export default function TicketIntro({ stageRef }) {
           <button type="button" className="ticket__stub" onClick={tear} autoFocus aria-label="Sobek tiket dan masuk">
             <span className="stub__admit mono">
               Berlaku
-              <br />1 orang
+              <br />
+              {together ? 2 : 1} orang
             </span>
             <span className="stub__barcode" aria-hidden="true">
               {bars.map((w, i) => (

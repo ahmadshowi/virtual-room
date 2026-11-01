@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { Text } from '@react-three/drei'
+import { Text, useTexture } from '@react-three/drei'
 import { photos } from '../../data/photos'
 import { wallTexts, WALL_HEIGHT } from '../../data/museumLayout'
 import PhotoFrame from './PhotoFrame'
 import { getGalleryShared, FONT_DISPLAY, FONT_BODY } from './galleryShared'
+
+// Thumbnail mulai diunduh sejak halaman dibuka (bersamaan dengan model), sehingga
+// foto di dinding sudah siap saat intro / tiket selesai
+useTexture.preload(photos.map((p) => p.thumb || p.src))
 
 /**
  * Seluruh galeri: bingkai foto (dari data/photos.js), armatur lampu sorot di plafon

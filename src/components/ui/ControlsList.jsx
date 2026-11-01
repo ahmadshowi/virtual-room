@@ -4,6 +4,8 @@ const CONTROLS = [
   { keys: ['Mouse'], label: 'Arah pandang' },
   { keys: ['Scroll'], label: 'Jarak kamera' },
   { keys: ['E'], label: 'Lihat foto / duduk' },
+  { keys: ['G'], label: 'Dansa' },
+  { keys: ['P'], label: 'Photo booth' },
   { keys: ['Esc'], label: 'Lepas kursor / tutup' },
 ]
 

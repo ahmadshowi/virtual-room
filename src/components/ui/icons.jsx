@@ -51,3 +51,25 @@ export const IconSeat = () => (
     <path d="M5 13h14M7 13v5M17 13v5M7 13V9.5A1.5 1.5 0 0 1 8.5 8h7A1.5 1.5 0 0 1 17 9.5V13" />
   </svg>
 )
+export const IconCamera = () => (
+  <svg {...base}>
+    <path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z" />
+    <circle cx="12" cy="13" r="3.5" />
+  </svg>
+)
+export const IconSun = () => (
+  <svg {...base}>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" />
+  </svg>
+)
+export const IconSunset = () => (
+  <svg {...base}>
+    <path d="M7 16a5 5 0 0 1 10 0M3 16h18M5 20h14M12 4v4M5.6 9.6 7 11M18.4 9.6 17 11" />
+  </svg>
+)
+export const IconMoon = () => (
+  <svg {...base}>
+    <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
+  </svg>
+)
