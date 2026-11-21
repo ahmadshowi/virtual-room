@@ -329,54 +329,225 @@
   transition-delay: 0.18s;
 }
 
+/* ------------------------------------------------------------------ HP tegak: gaya boarding pass
+   Tiket di bagian bawah layar (karakter tetap terlihat di atasnya), sobekan pindah ke bawah
+   dengan tombol besar, pilihan karakter jadi kartu yang mudah diketuk. */
 @media (max-width: 640px) {
   .entry {
     align-items: flex-end;
-    padding: calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b));
-  }
-  .ticket__title {
-    font-size: 42px;
-  }
-  .ticket__sub {
-    font-size: 16px;
-    margin-bottom: 16px;
-  }
-  .ticket__fields {
-    margin-bottom: 16px;
-  }
-  .ticket__fields div {
-    padding: 7px 0;
-  }
-  .who__name {
-    font-size: 24px;
+    justify-content: center;
+    padding: calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));
+    background: linear-gradient(to top, rgba(12, 10, 8, 0.55), rgba(12, 10, 8, 0) 55%);
   }
   .ticket {
+    flex-direction: column;
+    width: 100%;
+    max-width: 440px;
     transform: none;
   }
   .ticket__main {
-    width: calc(100vw - 32px - 104px);
-    padding: 20px 18px 16px;
+    width: 100%;
+    padding: 14px 16px 12px;
+    border-radius: 12px 12px 0 0;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 100%, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 100%, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .ticket__top {
+    font-size: 10px;
+    padding-bottom: 8px;
+  }
+  .ticket__title {
+    margin: 10px 0 2px;
+    font-size: 36px;
+  }
+  .ticket__sub {
+    max-width: none;
+    margin-bottom: 10px;
+    font-size: 14.5px;
   }
   .ticket__fields {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 12px;
+  }
+  .ticket__fields div {
+    padding: 7px 6px 7px 0;
+    min-width: 0;
   }
   .ticket__fields div + div {
-    padding-left: 0;
-    border-left: 0;
-    border-top: 1px dashed var(--rule-t);
+    padding-left: 8px;
+  }
+  .ticket__fields dt {
+    font-size: 9px;
+  }
+  .ticket__fields dd {
+    font-size: 12px;
+  }
+
+  /* Masuk sebagai: tiga kartu */
+  .ticket__who {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+  .ticket__who legend {
+    float: none;
+    grid-column: 1 / -1;
+    padding: 0;
+    margin-bottom: 6px;
+  }
+  .who {
+    position: relative;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 62px;
+    padding: 10px 4px 8px;
+    border: 1.5px solid var(--rule-t);
+    border-radius: 10px;
+    transition:
+      border-color 0.2s,
+      background 0.2s;
+  }
+  .who.is-picked {
+    border-color: var(--stamp);
+    background: rgba(178, 65, 44, 0.07);
+  }
+  .who__box {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    width: 13px;
+    height: 13px;
+    border-width: 1.2px;
+  }
+  .who__box svg {
+    inset: -5px -6px -2px -2px;
+    width: 20px;
+    height: 20px;
+  }
+  .who__name {
+    font-size: 21px;
+  }
+  .who__kind {
+    font-size: 9.5px;
+  }
+  .ticket__who .who__lead {
+    grid-column: 1 / -1;
+    margin: 2px 0 0;
+    font-size: 12px;
+  }
+
+  .ticket__fine {
+    font-size: 11px;
+    line-height: 1.5;
+  }
+  /* Pilihan kecil (kualitas, jalan sebagai): area ketuk lebih besar */
+  .fine-opt {
+    padding: 6px 3px;
+    margin: -6px 0;
+  }
+
+  /* Sobekan: strip horizontal di bawah, tombol "sobek & masuk" besar */
+  .ticket__stub-wrap {
+    margin: -1px 0 0;
+  }
+  .ticket__stub-wrap:hover {
+    transform: none;
   }
   .ticket__stub {
-    width: 104px;
-    padding: 18px 8px 14px;
+    width: 100%;
+    height: auto;
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px 12px 16px;
+    border-left: 0;
+    border-top: 2px dashed rgba(43, 36, 30, 0.35);
+    border-radius: 0 0 12px 12px;
+    -webkit-mask:
+      radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+    mask:
+      radial-gradient(circle var(--notch) at 0 0, #0000 98%, #000) left / 51% 100% no-repeat,
+      radial-gradient(circle var(--notch) at 100% 0, #0000 98%, #000) right / 51% 100% no-repeat;
+  }
+  .stub__admit {
+    font-size: 10px;
+    text-align: left;
+  }
+  .stub__barcode {
+    flex: 1;
+    height: 30px;
+    min-width: 0;
+    overflow: hidden;
+  }
+  .stub__no {
+    display: none;
   }
   .stub__tear {
-    font-size: 10px;
-    padding: 5px 6px;
-    gap: 4px;
+    margin: 0;
+    padding: 11px 16px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--stamp);
+    color: #fff6ee;
+    font-size: 13px;
+    transform: none;
+    box-shadow: 0 6px 16px -6px rgba(178, 65, 44, 0.7);
+    animation: tear-nudge 2.6s var(--ease) 1.2s infinite;
+  }
+  .ticket__stub:hover .stub__tear,
+  .ticket__stub:active .stub__tear {
+    background: #9c3623;
   }
   .stub__tear svg {
-    width: 12px;
-    height: 12px;
+    width: 15px;
+    height: 15px;
+  }
+  @keyframes tear-nudge {
+    0%,
+    80%,
+    100% {
+      transform: none;
+    }
+    86% {
+      transform: translateX(3px) rotate(-2deg);
+    }
+    92% {
+      transform: translateX(-2px) rotate(1deg);
+    }
+  }
+
+  /* Sobek: strip bawah jatuh, badan tiket turun & memudar */
+  .entry.is-torn .ticket__stub-wrap {
+    transform: translate(10px, 120px) rotate(8deg);
+  }
+  .entry.is-torn .ticket__main-wrap {
+    transform: translateY(60px);
+  }
+}
+
+/* HP tegak yang pendek (mis. iPhone SE): ringkas lagi */
+@media (max-width: 640px) and (max-height: 700px) {
+  .ticket__sub {
+    display: none;
+  }
+  .ticket__title {
+    font-size: 30px;
+    margin-bottom: 8px;
+  }
+  .who {
+    min-height: 54px;
+    padding: 8px 4px 6px;
+  }
+  .who__name {
+    font-size: 19px;
   }
 }
 

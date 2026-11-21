@@ -45,6 +45,7 @@ const _desired = new THREE.Vector3()
 const _look = new THREE.Vector3()
 const _cine = new THREE.Vector3()
 const _boothPos = new THREE.Vector3()
+const _menuLook = new THREE.Vector3()
 const _boothLook = new THREE.Vector3()
 
 function stopEmote(s) {
@@ -102,6 +103,8 @@ export default function Player() {
     /** null | { id, t, def } — emote yang sedang diputar */
     emote: null,
     boothBlend: 0,
+    menuCam: new THREE.Vector3(),
+    menuInit: false,
     emoteReq: 0,
     emoteSerial: 0,
   })
@@ -320,6 +323,7 @@ export default function Player() {
 
     if (phase === 'intro') {
       // Intro sinematik: kamera menyusuri museum, berakhir di pose kamera menu
+      s.menuInit = false
       const { introStart } = store.get()
       const t = introStart === null ? 0 : (performance.now() - introStart) / 1000 / INTRO_DURATION
       introPose(t, _cine, s.cineLook)
@@ -330,20 +334,37 @@ export default function Player() {
       s.blend = 0
       if (t >= 1) store.set({ phase: 'menu' })
     } else if (!playing) {
-      // Kamera menu: membingkai karakter dari depan (tiket ada di sisi kiri layar),
-      // dengan gerakan "handheld" yang sangat pelan
-      // goyangan mulai pelan-pelan agar peralihan dari intro tidak meloncat
+      // Kamera menu: membingkai karakter dari depan dengan gerakan "handheld" yang sangat pelan.
+      //  - layar lebar: tiket di kiri → karakter di sisi kanan layar
+      //  - HP tegak: tiket di bawah → karakter (berdua: keduanya) di tengah bagian atas layar
       s.menuT = phase === 'menu' ? (s.menuT ?? 0) + dt : 0
       const sway = Math.min(1, s.menuT / 2.5)
       const drift = Math.sin(s.menuT * 0.21) * 0.12 * sway
-      // (kamera menghadap +Z, jadi sisi kanan layar = arah -X)
-      _cine.set(s.pos.x + 0.45 + drift, 1.45 + Math.sin(s.menuT * 0.17) * 0.04 * sway, s.pos.z - 4.4)
-      camera.position.copy(_cine)
-      s.cineLook.set(s.pos.x + 1.7, 1.2, s.pos.z)
+      const bob = Math.sin(s.menuT * 0.17) * 0.04 * sway
+      if (portrait) {
+        const p2 = playerState.partner
+        const midX = p2 ? (s.pos.x + p2.x) / 2 : s.pos.x
+        _cine.set(midX + drift * 0.5, 1.5 + bob, s.pos.z - 3.9)
+        _menuLook.set(midX, -0.35, s.pos.z)
+      } else {
+        // (kamera menghadap +Z, jadi sisi kanan layar = arah -X)
+        _cine.set(s.pos.x + 0.45 + drift, 1.45 + bob, s.pos.z - 4.4)
+        _menuLook.set(s.pos.x + 1.7, 1.2, s.pos.z)
+      }
+      // Bergerak halus ke pose menu (dari akhir intro, dari dalam museum, atau saat HP diputar)
+      if (!s.menuInit) {
+        s.menuCam.copy(camera.position)
+        s.menuInit = true
+      }
+      const k = 1 - Math.exp(-3 * dt)
+      s.menuCam.lerp(_cine, k)
+      s.cineLook.lerp(_menuLook, k)
+      camera.position.copy(s.menuCam)
       camera.lookAt(s.cineLook)
-      s.cineFrom.copy(_cine)
+      s.cineFrom.copy(s.menuCam)
       s.blend = 0
     } else {
+      s.menuInit = false
       // Transisi halus dari kamera menu hanya bila jalurnya tidak menembus dinding
       if (s.blend === 0 && (Math.abs(s.pos.x) > 5.5 || s.cineFrom.distanceTo(_v) > 14)) s.blend = 1
       if (s.blend < 1) {

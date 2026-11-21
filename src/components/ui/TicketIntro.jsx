@@ -181,7 +181,7 @@ export default function TicketIntro({ stageRef }) {
                 <circle cx="6" cy="17" r="3" />
                 <path d="M8.5 8.5 20 18M8.5 15.5 20 6" />
               </svg>
-              sobek di sini
+              sobek & masuk
             </span>
           </button>
         </div>
