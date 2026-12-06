@@ -693,3 +693,20 @@
 .who--inline .companion__line {
   color: var(--ink-t);
 }
+
+.companion.is-here .companion__btn {
+  margin-left: auto;
+}
+.companion__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  margin-left: 6px;
+  padding: 0 4px;
+  border-radius: 9px;
+  background: var(--stamp);
+  color: #fff;
+  font-size: 10px;
+  line-height: 1;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { store, useStore } from '../../store'
-import { sendChat, setTyping } from '../../lib/net'
+import { sendChat, setTyping, markChatSeen } from '../../lib/net'
 import { shareInvite } from '../../lib/share'
 import { partnerOf } from '../../data/exhibition'
 import { unlockPointer } from '../../hooks/useGameControls'
@@ -13,6 +13,7 @@ const useOnline = () => useStore((s) => s.netStatus === 'online')
 
 export function openChat() {
   unlockPointer()
+  markChatSeen()
   store.set({ chatOpen: true, chatUnread: 0 })
 }
 export const closeChat = () => store.set({ chatOpen: false })
@@ -34,7 +35,15 @@ export function PartnerChip() {
     return () => clearTimeout(id)
   }, [notice])
 
-  if (status === 'off' || status === 'offline') return null
+  if (status === 'off') return null
+  if (status === 'offline')
+    return (
+      <div className="partner">
+        <span className="partner__chip is-away" title="Jalan bareng & ngobrol butuh server berdua (npm start / hosting Node). Lihat README bagian 1b.">
+          <i aria-hidden="true" /> Mode sendiri
+        </span>
+      </div>
+    )
   const other = partnerOf(myPerson)
 
   const invite = async () => {
@@ -98,12 +107,8 @@ export function ChatButton() {
 }
 
 // ------------------------------------------------------------------ panel obrolan
-const QUICK = [
-  (room) => `Aku di ${room}, sini deh`,
-  () => 'Lihat foto yang ini 👀',
-  () => 'Ayo ke peti bareng',
-  () => 'Kangen ❤︎',
-]
+const QUICK_INSIDE = [(room) => `Aku di ${room}, sini deh`, () => 'Lihat foto yang ini 👀', () => 'Ayo ke peti bareng', () => 'Kangen ❤︎']
+const QUICK_DOOR = [() => 'Aku udah di depan pintu', () => 'Masuk bareng yuk', () => 'Bentar ya, 5 menit lagi', () => 'Kangen ❤︎']
 
 const fmtTime = (ts) => new Date(ts).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
 
@@ -114,6 +119,7 @@ export function ChatPanel() {
   const partner = usePartner()
   const typing = useStore((s) => (partner ? !!s.typing[partner.id] : false))
   const room = useStore((s) => s.room)
+  const atDoor = useStore((s) => s.phase !== 'playing')
   const myPerson = useStore((s) => s.settings.person)
   const [text, setText] = useState('')
   const [failed, setFailed] = useState(false)
@@ -124,6 +130,10 @@ export function ChatPanel() {
     if (open) store.set({ chatUnread: 0 })
     else setTyping(false)
   }, [open])
+  // Pesan masuk saat panel terbuka = langsung terbaca
+  useEffect(() => {
+    if (open && chat.length) markChatSeen()
+  }, [open, chat.length])
   useEffect(() => {
     list.current?.scrollTo({ top: list.current.scrollHeight, behavior: 'smooth' })
   }, [chat.length, typing, open])
@@ -137,6 +147,7 @@ export function ChatPanel() {
       playUiClick()
       setText('')
       setFailed(false)
+      input.current?.focus()
     } else setFailed(true)
   }
 
@@ -146,7 +157,7 @@ export function ChatPanel() {
         <span className={`chat__dot ${partner ? 'is-here' : ''}`} aria-hidden="true" />
         <div>
           <b>{otherName}</b>
-          <small>{typing ? 'sedang mengetik…' : partner ? (partner.inside ? 'di dalam museum' : 'di pintu masuk') : 'belum datang'}</small>
+          <small>{typing ? 'sedang mengetik…' : partner ? (partner.inside ? 'di dalam museum' : 'di pintu masuk') : 'belum datang · pesanmu tetap sampai'}</small>
         </div>
         <button className="chat__close icon-btn" onClick={closeChat} aria-label="Tutup obrolan">
           <IconClose />
@@ -154,10 +165,10 @@ export function ChatPanel() {
       </header>
 
       <ol className="chat__list" ref={list}>
-        {chat.length === 0 && <li className="chat__empty">{partner ? `Sapa ${otherName} duluan.` : `Pesan bisa dikirim setelah ${otherName} datang.`}</li>}
+        {chat.length === 0 && <li className="chat__empty">{partner ? `Sapa ${otherName} duluan.` : `Tinggalkan pesan. ${otherName} bisa baca begitu datang.`}</li>}
         {chat.map((m, i) => {
           const prev = chat[i - 1]
-          const grouped = prev && prev.from === m.from && m.ts - prev.ts < 120000
+          const grouped = prev && prev.person === m.person && m.ts - prev.ts < 120000
           return (
             <li key={m.id} className={`chat__msg ${m.mine ? 'is-mine' : ''} ${grouped ? 'is-grouped' : ''}`}>
               <span className="chat__text">{m.text}</span>
@@ -178,9 +189,9 @@ export function ChatPanel() {
         )}
       </ol>
 
-      {partner && (
+      {(
         <div className="chat__quick">
-          {QUICK.map((q, i) => {
+          {(atDoor ? QUICK_DOOR : QUICK_INSIDE).map((q, i) => {
             const t = q(room)
             return (
               <button key={i} type="button" onClick={() => submit(t)}>
@@ -203,8 +214,7 @@ export function ChatPanel() {
           autoFocus
           value={text}
           maxLength={280}
-          disabled={!partner}
-          placeholder={partner ? `Tulis pesan untuk ${otherName}…` : `Menunggu ${otherName}…`}
+          placeholder={`Tulis pesan untuk ${otherName}…`}
           autoComplete="off"
           enterKeyHint="send"
           onChange={(e) => {
@@ -218,7 +228,7 @@ export function ChatPanel() {
             }
           }}
         />
-        <button className="chat__send" type="submit" disabled={!partner || !text.trim()} aria-label="Kirim">
+        <button className="chat__send" type="submit" disabled={!text.trim()} aria-label="Kirim">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M4 12 20 4l-5 16-3.5-6.5L4 12Z" />
           </svg>

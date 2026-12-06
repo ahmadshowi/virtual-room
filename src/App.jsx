@@ -87,9 +87,9 @@ export default function App() {
           <TimelineGame />
           <ChestReveal />
           <Toast />
-          <ChatPanel />
         </>
       )}
+      {(phase === 'menu' || phase === 'playing') && <ChatPanel />}
       <PhotoModal stageRef={stageRef} />
       <SettingsPanel />
       {showFps && <FpsCounter />}

@@ -6,6 +6,7 @@ import { playMusic } from '../../lib/music'
 import { lockPointer } from '../../hooks/useGameControls'
 import { exhibition, characters, partnerOf } from '../../data/exhibition'
 import { shareInvite, whatsappUrl } from '../../lib/share'
+import { openChat } from '../multiplayer/Together'
 
 const VISITS_KEY = 'virtual-museum-visits'
 
@@ -42,6 +43,16 @@ function barcodeFor(seed) {
  * Bagian "pasangan" di tiket: status dia (belum datang / di pintu / sudah di dalam),
  * tombol undang, atau mode sendiri bila server berdua tidak tersedia.
  */
+/** Tombol ngobrol di tiket (dengan jumlah pesan belum dibaca) */
+function TalkButton({ primary }) {
+  const unread = useStore((s) => s.chatUnread)
+  return (
+    <button type="button" className={`companion__btn ${primary ? 'is-primary' : ''}`} onClick={openChat}>
+      Ngobrol{unread > 0 && <span className="companion__badge">{unread}</span>}
+    </button>
+  )
+}
+
 function Companion({ net, partner, other, together }) {
   const [copied, setCopied] = useState(false)
   const invite = async () => {
@@ -67,6 +78,7 @@ function Companion({ net, partner, other, together }) {
             </>
           )}
         </p>
+        <TalkButton />
       </div>
     )
   }
@@ -84,6 +96,7 @@ function Companion({ net, partner, other, together }) {
           <a className="companion__btn" href={whatsappUrl()} target="_blank" rel="noreferrer" onClick={() => playUiClick()}>
             WhatsApp
           </a>
+          <TalkButton />
         </div>
       </div>
     )

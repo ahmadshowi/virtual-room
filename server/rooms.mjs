@@ -2,8 +2,9 @@ import { randomUUID } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 
 /**
- * Server ruangan: meneruskan gerakan dan obrolan antara dua orang di ruang yang sama. Tidak
- * menyimpan apa pun ke disk (obrolan juga tidak); ruang hilang saat pemain terakhir keluar.
+ * Server ruangan: meneruskan gerakan dan obrolan antara dua orang di ruang yang sama.
+ * Obrolan disimpan SEMENTARA di memori (bukan disk) supaya pesan sampai walau pasangan belum
+ * datang; hilang setelah HISTORY_TTL_MS tanpa aktivitas atau saat server dimulai ulang.
  */
 export const MAX_PLAYERS = 2 // per ruang: museum ini untuk berdua
 const MAX_CONNECTIONS = 200
@@ -13,6 +14,9 @@ const JOIN_TIMEOUT_MS = 5000
 const MAX_MSG_PER_SEC = 40
 const CHAT_MAX = 280 // karakter per pesan
 const CHAT_GAP_MS = 250 // jeda minimum antarpesan obrolan
+const HISTORY_MAX = 80 // pesan yang diingat per ruang
+const HISTORY_TTL_MS = 3 * 24 * 3600 * 1000 // ruang tanpa aktivitas selama ini dilupakan
+const HISTORY_ROOMS_MAX = 2000
 const PEOPLE = ['a', 'b'] // id di src/data/exhibition.js
 
 const cleanRoom = (v) =>
@@ -37,6 +41,7 @@ function cleanState(s) {
 export function attachRooms(httpServer) {
   const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 })
   const rooms = new Map() // kode → Map(id → pemain)
+  const history = new Map() // kode → { msgs: [{ person, name, text, ts }], touched }
 
   httpServer.on('upgrade', (req, socket, head) => {
     // Upgrade lain (mis. HMR Vite) bukan urusan server ini
@@ -87,7 +92,7 @@ export function attachRooms(httpServer) {
         rooms.set(code, room)
         me = { id: randomUUID(), ws, name: cleanName(m.name), person: cleanPerson(m.person), s: null, dirty: false }
         clearTimeout(joinTimer)
-        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info) })
+        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info), history: history.get(code)?.msgs ?? [] })
         broadcast(room, { t: 'join', peer: info(me) })
         room.set(me.id, me)
       } else if (m.t === 's' && me) {
@@ -101,7 +106,16 @@ export function attachRooms(httpServer) {
         const text = cleanChat(m.text)
         if (!text || now - lastChat < CHAT_GAP_MS) return
         lastChat = now
-        broadcast(room, { t: 'chat', id: me.id, text, ts: now }, me.id)
+        let h = history.get(code)
+        if (!h) {
+          if (history.size >= HISTORY_ROOMS_MAX) history.delete(history.keys().next().value) // yang paling lama
+          h = { msgs: [], touched: now }
+          history.set(code, h)
+        }
+        h.msgs.push({ person: me.person, name: me.name, text, ts: now })
+        if (h.msgs.length > HISTORY_MAX) h.msgs.shift()
+        h.touched = now
+        broadcast(room, { t: 'chat', id: me.id, person: me.person, text, ts: now }, me.id)
       } else if (m.t === 'typing' && me) {
         broadcast(room, { t: 'typing', id: me.id, on: !!m.on }, me.id)
       } else if (m.t === 'person' && me) {
@@ -144,7 +158,14 @@ export function attachRooms(httpServer) {
     }
   }, PING_MS)
 
+  // Lupakan obrolan ruang yang sudah lama sepi
+  const sweep = setInterval(() => {
+    const cutoff = Date.now() - HISTORY_TTL_MS
+    for (const [code, h] of history) if (h.touched < cutoff && !rooms.has(code)) history.delete(code)
+  }, 3600 * 1000)
+
   const stop = () => {
+    clearInterval(sweep)
     clearInterval(tick)
     clearInterval(ping)
     for (const ws of wss.clients) ws.terminate()

@@ -117,6 +117,7 @@ function handle(m) {
     const peers = m.peers.map(peerInfo)
     store.set({ netStatus: 'online', peers, roomCode: m.room })
     avoidSamePerson(peers)
+    loadHistory(m.room, m.history ?? [])
     lastSent = ''
     clearInterval(sendTimer)
     // Interval, bukan useFrame: tetap terkirim saat modal foto menghentikan render 3D
@@ -150,9 +151,10 @@ function handle(m) {
       }
     }
   } else if (m.t === 'chat') {
-    const peer = store.get().peers.find((p) => p.id === m.id)
-    if (!peer) return
-    addChat({ id: `${m.id}-${m.ts}`, from: m.id, name: peer.name, person: peer.person, text: m.text, ts: m.ts, mine: false })
+    const person = m.person ?? store.get().peers.find((p) => p.id === m.id)?.person
+    if (!person) return
+    addChat({ id: `${m.id}-${m.ts}`, from: m.id, name: personById(person).name, person, text: m.text, ts: m.ts, mine: false })
+    if (store.get().chatOpen) markChatSeen()
     store.set((st) => ({
       typing: { ...st.typing, [m.id]: false },
       chatUnread: st.chatOpen ? 0 : st.chatUnread + 1,
@@ -161,6 +163,42 @@ function handle(m) {
   } else if (m.t === 'typing') {
     store.set((st) => ({ typing: { ...st.typing, [m.id]: !!m.on } }))
   }
+}
+
+// ------------------------------------------------------------------ riwayat & sudah dibaca
+const seenKey = () => `virtual-museum-chat-seen-${store.get().roomCode}`
+function chatSeen() {
+  try {
+    return Number(localStorage.getItem(seenKey())) || 0
+  } catch {
+    return 0
+  }
+}
+/** Tandai semua pesan sudah dibaca (dipanggil saat panel obrolan dibuka) */
+export function markChatSeen() {
+  try {
+    localStorage.setItem(seenKey(), String(Date.now()))
+  } catch {
+    /* abaikan */
+  }
+}
+
+/** Pesan yang tersimpan di server (termasuk yang dikirim sebelum kita datang) */
+function loadHistory(room, list) {
+  const mine = store.get().settings.person
+  const chat = list.map((h, i) => ({
+    id: `h-${h.ts}-${i}`,
+    from: h.person === mine ? 'me' : `p-${h.person}`,
+    name: personById(h.person).name,
+    person: h.person,
+    text: h.text,
+    ts: h.ts,
+    mine: h.person === mine,
+  }))
+  const seen = chatSeen()
+  const unread = store.get().chatOpen ? 0 : chat.filter((c) => !c.mine && c.ts > seen).length
+  store.set({ chat: chat.slice(-CHAT_KEEP), chatUnread: unread })
+  if (unread) notice(`${unread} pesan dari ${partnerOf(mine).name}`, 'join')
 }
 
 function addChat(msg) {

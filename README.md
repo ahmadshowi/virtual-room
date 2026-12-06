@@ -36,7 +36,7 @@ Setelah `npm install`, proyek tidak butuh internet lagi.
 3. Tiket menunjukkan status pasangan: *belum datang*, *di depan pintu*, atau *sudah di dalam, nungguin kamu*.
 4. Di dalam: kalian saling terlihat (jalan, duduk, dansa). **Ngobrol** lewat tombol 💬 kanan atas atau tekan **Enter**; pesan juga muncul sebagai balon di atas kepala, lengkap dengan tanda *sedang mengetik*. Ada balasan cepat ("Aku di …, sini deh").
 
-Satu ruang maksimal **2 orang**. Obrolan tidak disimpan di server (hilang saat halaman ditutup).
+Ngobrol bisa dari tiket (tombol **Ngobrol**) maupun di dalam museum, dan **pesan tetap sampai walau pasangan belum datang**: server mengingat 80 pesan terakhir per ruang **di memori saja** (bukan di disk). Riwayat hilang kalau server dimulai ulang atau ruang sepi 3 hari. Satu ruang maksimal **2 orang**.
 
 **Hosting:** butuh server Node yang mendukung WebSocket (mis. Railway, Render, Fly.io, VPS). Build: `npm install && npm run build`, start: `npm start`. Jalankan satu instance saja (daftar ruang ada di memori). Di hosting statis biasa (Netlify/Vercel/GitHub Pages) museum tetap jalan, hanya tanpa mode online: tiket menawarkan "Jalan ditemani" versi pendamping otomatis.
 
