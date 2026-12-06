@@ -58,8 +58,13 @@ export function useGameControls(stageRef) {
         else if (!s.seated && s.nearbySeat) store.set({ seated: true })
         else if (s.nearbyPhotoId) openPhoto(s.nearbyPhotoId)
         else if (s.seated) store.set({ seated: false })
+      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && s.netStatus === 'online' && !s.chatOpen && !s.activeGame && !s.openPhotoId && !s.settingsOpen && !s.booth) {
+        e.preventDefault()
+        unlockPointer()
+        store.set({ chatOpen: true, chatUnread: 0 })
       } else if (e.code === 'Escape') {
-        if (s.booth) store.set({ booth: false, boothPhoto: null })
+        if (s.chatOpen) store.set({ chatOpen: false })
+        else if (s.booth) store.set({ booth: false, boothPhoto: null })
         else if (s.activeGame) store.set({ activeGame: null })
         else if (s.progressOpen) store.set({ progressOpen: false })
         else if (s.openPhotoId) closePhoto()

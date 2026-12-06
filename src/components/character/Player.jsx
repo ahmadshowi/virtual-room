@@ -48,6 +48,11 @@ const _boothPos = new THREE.Vector3()
 const _menuLook = new THREE.Vector3()
 const _boothLook = new THREE.Vector3()
 
+/** Titik masuk disebar sedikit agar pemain yang datang bersamaan tidak bertumpuk */
+function spawnPos(v) {
+  return v.set(spawn.x + (Math.random() - 0.5) * 3.6, 0, spawn.z - Math.random() * 1.2)
+}
+
 function stopEmote(s) {
   s.emote = null
   playerState.emote = null
@@ -56,7 +61,7 @@ function stopEmote(s) {
 function resetToSpawn(s) {
   s.sit = null
   stopEmote(s)
-  s.pos.set(spawn.x, 0, spawn.z)
+  spawnPos(s.pos)
   s.vel.set(0, 0, 0)
   s.facing = s.yaw = spawn.yaw
   s.pitch = 0.28
@@ -83,7 +88,7 @@ export default function Player() {
 
   // State internal (tidak memicu render)
   const st = useRef({
-    pos: new THREE.Vector3(spawn.x, 0, spawn.z),
+    pos: spawnPos(new THREE.Vector3()),
     vel: new THREE.Vector3(),
     facing: spawn.yaw,
     yaw: spawn.yaw, // arah kamera

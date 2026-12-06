@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { benches } from '../data/museumLayout'
+import { isSpotTaken } from './net'
 
 /**
  * Titik duduk di bangku (dipakai pemain & pasangan).
@@ -45,7 +46,9 @@ export function findSeat(pos) {
     const edge = Math.abs(lz) - SEAT_HALF_DEPTH
     if (edge > SEAT_REACH || edge > bestEdge) continue
     const lim = b.length / 2 - 0.35
-    best = seatOn(b, Math.sign(lz) || 1, THREE.MathUtils.clamp(lx, -lim, lim))
+    const seat = seatOn(b, Math.sign(lz) || 1, THREE.MathUtils.clamp(lx, -lim, lim))
+    if (isSpotTaken(seat.seatPos)) continue // sudah diduduki pemain lain
+    best = seat
     bestEdge = edge
   }
   return best

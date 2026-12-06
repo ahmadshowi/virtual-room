@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { isTouchDevice } from './lib/input'
 import { loadProgress } from './lib/progress'
+import { initialRoom } from './lib/room'
 
 /**
  * Store global minimalis (tanpa library tambahan).
@@ -82,6 +83,17 @@ export const store = createStore({
   /** Kontrol layar sentuh aktif (joystick + geser untuk melihat) */
   touch: isTouchDevice,
   settings: loadSettings(),
+  /** Berdua online (lib/net.js): pasangan [{ id, name, person, inside }], status, kode ruang */
+  peers: [],
+  netStatus: 'off', // 'off' | 'connecting' | 'online' | 'offline' | 'full'
+  netToast: null, // { title, kind, n }
+  roomCode: initialRoom(),
+  /** Obrolan: [{ id, from, name, person, text, ts, mine }], panel, belum dibaca, sedang mengetik, balon teks */
+  chat: [],
+  chatOpen: false,
+  chatUnread: 0,
+  typing: {}, // id → bool
+  bubble: {}, // id pengirim ('me' = diri sendiri) → { text, n }
 })
 
 export function useStore(selector) {

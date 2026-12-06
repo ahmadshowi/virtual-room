@@ -22,11 +22,27 @@ Setelah `npm install`, proyek tidak butuh internet lagi.
 |---|---|
 | `npm run dev` | Server pengembangan dengan hot reload |
 | `npm run build` | Build produksi ke folder `dist/` |
-| `npm run preview` | Menjalankan hasil build (`dist/`) secara lokal di http://localhost:4173 |
+| `npm run preview` | Menjalankan hasil build (`dist/`) secara lokal di http://localhost:4173 (tanpa mode berdua online) |
+| `npm start` | Server produksi: hasil build + ruang berdua online di http://localhost:4173 (port lain: `PORT=8080 npm start`). Jalankan `npm run build` dulu |
 
 > Gunakan Chrome atau Edge terbaru untuk hasil terbaik. Jika laptop memakai mode hemat daya, pastikan browser boleh memakai GPU (Pengaturan Windows → Display → Graphics).
 
 ---
+
+## 1b. Berdua Online (jalan bareng & ngobrol)
+
+1. Buka museum, pilih **Kamu siapa?** di tiket. Tiap browser otomatis dapat **ruang pribadi** (kode acak di alamat, `?ruang=…`).
+2. Di tiket, tekan **Undang** (salin tautan / lembar bagikan di HP) atau **WhatsApp**. Pasangan yang membuka tautan itu otomatis masuk sebagai orang satunya.
+3. Tiket menunjukkan status pasangan: *belum datang*, *di depan pintu*, atau *sudah di dalam, nungguin kamu*.
+4. Di dalam: kalian saling terlihat (jalan, duduk, dansa). **Ngobrol** lewat tombol 💬 kanan atas atau tekan **Enter**; pesan juga muncul sebagai balon di atas kepala, lengkap dengan tanda *sedang mengetik*. Ada balasan cepat ("Aku di …, sini deh").
+
+Satu ruang maksimal **2 orang**. Obrolan tidak disimpan di server (hilang saat halaman ditutup).
+
+**Hosting:** butuh server Node yang mendukung WebSocket (mis. Railway, Render, Fly.io, VPS). Build: `npm install && npm run build`, start: `npm start`. Jalankan satu instance saja (daftar ruang ada di memori). Di hosting statis biasa (Netlify/Vercel/GitHub Pages) museum tetap jalan, hanya tanpa mode online: tiket menawarkan "Jalan ditemani" versi pendamping otomatis.
+
+Teman di Wi-Fi yang sama bisa mencoba saat `npm run dev`: buka alamat *Network* yang dicetak di terminal.
+
+> **Privasi:** kode ruang bukan kata sandi. Siapa pun yang tahu alamat situs bisa melihat semua foto di `public/photos`.
 
 ## 2. Mengatur Nama, Tanggal & Tema
 

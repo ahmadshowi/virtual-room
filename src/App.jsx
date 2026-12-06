@@ -9,6 +9,8 @@ import FpsCounter from './components/ui/FpsCounter'
 import PhotoBooth from './components/ui/PhotoBooth'
 import IntroOverlay from './components/ui/IntroOverlay'
 import { ProgressPanel, Toast, QuizGame, PuzzleGame, TimelineGame, ChestReveal } from './components/ui/ChallengeUI'
+import { ChatPanel } from './components/multiplayer/Together'
+import { connect } from './lib/net'
 import { store, useStore, canControl } from './store'
 import { installInput } from './lib/input'
 import { setAudioEnabled } from './lib/audio'
@@ -40,6 +42,11 @@ export default function App() {
 
   // Lagu per ruangan / lagu khusus saat peti dibuka
   useEffect(() => setMusicTrack(chestOpen ? 'chest' : roomKey), [roomKey, chestOpen])
+
+  // Berdua online: tersambung sejak tiket (lobi) supaya tahu pasangan sudah datang atau belum
+  useEffect(() => {
+    if (phase === 'menu' || phase === 'playing') connect()
+  }, [phase])
 
   // Siapkan player musik sejak intro, supaya bisa langsung berbunyi saat layar diketuk
   useEffect(() => {
@@ -80,6 +87,7 @@ export default function App() {
           <TimelineGame />
           <ChestReveal />
           <Toast />
+          <ChatPanel />
         </>
       )}
       <PhotoModal stageRef={stageRef} />

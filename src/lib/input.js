@@ -50,6 +50,7 @@ export function installInput() {
   installed = true
 
   window.addEventListener('keydown', (e) => {
+    if (e.target.matches?.('input, textarea')) return // sedang mengetik
     const k = KEYMAP[e.code]
     if (k) {
       keys[k] = true

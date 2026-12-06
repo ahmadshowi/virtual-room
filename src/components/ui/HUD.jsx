@@ -8,6 +8,7 @@ import { interact } from '../../lib/challengeActions'
 import TouchControls from './TouchControls'
 import { IconSound, IconMute, IconSettings, IconExit, IconEye, IconSeat, IconCamera, IconSun, IconSunset, IconMoon } from './icons'
 import { AMBIENCE, AMBIENCE_ORDER } from '../../lib/ambience'
+import { PartnerChip, ChatButton } from '../multiplayer/Together'
 
 const byId = Object.fromEntries(photos.map((p) => [p.id, p]))
 
@@ -37,9 +38,11 @@ export default function HUD({ stageRef }) {
       </div>
       <div className="hud__progress">
         <ProgressChip />
+        <PartnerChip />
       </div>
 
       <div className="hud__actions">
+        <ChatButton />
         <button
           className="icon-btn"
           onClick={() => updateSettings({ ambience: AMBIENCE_ORDER[(AMBIENCE_ORDER.indexOf(ambience) + 1) % AMBIENCE_ORDER.length] })}

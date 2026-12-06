@@ -1,6 +1,7 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useAnimations, useGLTF } from '@react-three/drei'
+import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
 import { characters } from '../../data/exhibition'
 
@@ -17,7 +18,11 @@ Object.values(characters).forEach((c) => useGLTF.preload(c.url, DRACO_PATH))
  */
 const Character = forwardRef(function Character({ url }, ref) {
   const group = useRef()
-  const { scene, animations } = useGLTF(url, DRACO_PATH)
+  const gltf = useGLTF(url, DRACO_PATH)
+  const { animations } = gltf
+  // Salinan per pemain: satu objek 3D tidak bisa tampil di dua tempat sekaligus
+  const scene = useMemo(() => clone(gltf.scene), [gltf.scene])
+  useEffect(() => () => scene.traverse((o) => o.isSkinnedMesh && o.skeleton.dispose()), [scene])
   const { actions } = useAnimations(animations, group)
   const current = useRef(null)
 

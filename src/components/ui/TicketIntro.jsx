@@ -4,8 +4,8 @@ import { QUALITY } from '../../lib/quality'
 import { initAudio, playUiClick } from '../../lib/audio'
 import { playMusic } from '../../lib/music'
 import { lockPointer } from '../../hooks/useGameControls'
-import { photos } from '../../data/photos'
-import { exhibition, characters } from '../../data/exhibition'
+import { exhibition, characters, partnerOf } from '../../data/exhibition'
+import { shareInvite, whatsappUrl } from '../../lib/share'
 
 const VISITS_KEY = 'virtual-museum-visits'
 
@@ -39,19 +39,106 @@ function barcodeFor(seed) {
 }
 
 /**
+ * Bagian "pasangan" di tiket: status dia (belum datang / di pintu / sudah di dalam),
+ * tombol undang, atau mode sendiri bila server berdua tidak tersedia.
+ */
+function Companion({ net, partner, other, together }) {
+  const [copied, setCopied] = useState(false)
+  const invite = async () => {
+    playUiClick()
+    if ((await shareInvite()) === 'copied') {
+      setCopied(true)
+      setTimeout(() => setCopied(false), 2200)
+    }
+  }
+
+  if (net === 'online' && partner) {
+    return (
+      <div className={`companion is-here ${partner.inside ? 'is-inside' : ''}`} role="status">
+        <span className="companion__pulse" aria-hidden="true" />
+        <p className="companion__line">
+          {partner.inside ? (
+            <>
+              <b>{partner.name}</b> sudah di dalam, nungguin kamu.
+            </>
+          ) : (
+            <>
+              <b>{partner.name}</b> juga di depan pintu. Masuk bareng?
+            </>
+          )}
+        </p>
+      </div>
+    )
+  }
+  if (net === 'online') {
+    return (
+      <div className="companion">
+        <p className="companion__line">
+          <b>{other.name}</b> belum datang.
+          <small>Kirim undangan, nanti kalian ketemu di dalam. Boleh masuk duluan.</small>
+        </p>
+        <div className="companion__actions">
+          <button type="button" className="companion__btn is-primary" onClick={invite}>
+            {copied ? 'Tautan disalin ✓' : 'Undang'}
+          </button>
+          <a className="companion__btn" href={whatsappUrl()} target="_blank" rel="noreferrer" onClick={() => playUiClick()}>
+            WhatsApp
+          </a>
+        </div>
+      </div>
+    )
+  }
+  if (net === 'full') {
+    return (
+      <div className="companion">
+        <p className="companion__line">
+          Ruang ini sudah berisi dua orang.
+          <small>Kamu tetap bisa masuk dan menjelajah sendiri.</small>
+        </p>
+      </div>
+    )
+  }
+  if (net === 'offline') {
+    return (
+      <div className="companion">
+        <button type="button" role="switch" aria-checked={together} className={`who who--inline ${together ? 'is-picked' : ''}`} onClick={() => updateSettings({ together: !together })}>
+          <span className="who__box" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M4 13.5c2.2 1.4 3.6 3 4.6 5.2C11 12.8 14.9 8 20.5 4.5" />
+            </svg>
+          </span>
+          <span className="companion__line">
+            Jalan ditemani <b>{other.name}</b>
+            <small>Mode berdua online belum aktif di alamat ini.</small>
+          </span>
+        </button>
+      </div>
+    )
+  }
+  return (
+    <div className="companion">
+      <p className="companion__line companion__line--muted">Menyiapkan ruang berdua…</p>
+    </div>
+  )
+}
+
+/**
  * Pintu masuk: sebuah tiket. Pilih siapa yang masuk, lalu sobek bagian kanannya.
  */
 export default function TicketIntro({ stageRef }) {
   const quality = useStore((s) => s.settings.quality)
   const person = useStore((s) => s.settings.person)
   const together = useStore((s) => s.settings.together)
+  const net = useStore((s) => s.netStatus)
+  const partner = useStore((s) => s.peers[0] ?? null)
+  const other = partnerOf(person)
+  const days = useMemo(() => Math.max(0, Math.floor((Date.now() - new Date(`${exhibition.since}T00:00:00`).getTime()) / 86400000)), [])
   const [torn, setTorn] = useState(false)
   const visit = useMemo(() => readVisits() + 1, [])
   const ticketNo = pad(visit + 120, 6)
   const bars = useMemo(() => barcodeFor(visit + 120), [visit])
   const today = useMemo(() => fmtDate(new Date()), [])
   const since = useMemo(() => fmtDate(new Date(exhibition.since)), [])
-  const rooms = Object.keys(exhibition.rooms).length
   const tearing = useRef(false)
 
   const tear = () => {
@@ -73,7 +160,7 @@ export default function TicketIntro({ stageRef }) {
         <div className="ticket__main-wrap">
           <section className="ticket__main">
             <header className="ticket__top mono">
-              <span>Tiket masuk</span>
+              <span>Tiket berdua</span>
               <span>No. {ticketNo}</span>
             </header>
 
@@ -90,63 +177,38 @@ export default function TicketIntro({ stageRef }) {
                 <dd>{today}</dd>
               </div>
               <div>
-                <dt className="mono">Isi</dt>
-                <dd>
-                  {photos.length} foto, {rooms} ruang
-                </dd>
+                <dt className="mono">Hari ke</dt>
+                <dd>{(days + 1).toLocaleString('id-ID')}</dd>
               </div>
             </dl>
 
             <fieldset className="ticket__who">
-              <legend className="mono">Masuk sebagai</legend>
-              {exhibition.people.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={!together && person === p.id}
-                  className={`who ${!together && person === p.id ? 'is-picked' : ''}`}
-                  onClick={() => updateSettings({ person: p.id, together: false })}
-                >
-                  <span className="who__box" aria-hidden="true">
-                    <svg viewBox="0 0 24 24">
-                      <path d="M4 13.5c2.2 1.4 3.6 3 4.6 5.2C11 12.8 14.9 8 20.5 4.5" />
-                    </svg>
-                  </span>
-                  <span className="who__name">{p.name}</span>
-                  <span className="who__kind mono">{characters[p.character].label}</span>
-                </button>
-              ))}
-              <button
-                type="button"
-                role="radio"
-                aria-checked={together}
-                className={`who ${together ? 'is-picked' : ''}`}
-                onClick={() => updateSettings({ together: true })}
-              >
-                <span className="who__box" aria-hidden="true">
-                  <svg viewBox="0 0 24 24">
-                    <path d="M4 13.5c2.2 1.4 3.6 3 4.6 5.2C11 12.8 14.9 8 20.5 4.5" />
-                  </svg>
-                </span>
-                <span className="who__name">Berdua</span>
-                <span className="who__kind mono">bareng</span>
-              </button>
-              {together && (
-                <p className="who__lead">
-                  jalan sebagai{' '}
-                  {exhibition.people.map((p, i) => (
-                    <span key={p.id}>
-                      {i > 0 && ' / '}
-                      <button type="button" className={`fine-opt ${person === p.id ? 'is-on' : ''}`} onClick={() => updateSettings({ person: p.id })}>
-                        {p.name}
-                      </button>
+              <legend className="mono">Kamu siapa?</legend>
+              {exhibition.people.map((p) => {
+                const taken = partner?.person === p.id
+                return (
+                  <button
+                    key={p.id}
+                    type="button"
+                    role="radio"
+                    aria-checked={person === p.id}
+                    disabled={taken}
+                    className={`who ${person === p.id ? 'is-picked' : ''} ${taken ? 'is-taken' : ''}`}
+                    onClick={() => updateSettings({ person: p.id })}
+                  >
+                    <span className="who__box" aria-hidden="true">
+                      <svg viewBox="0 0 24 24">
+                        <path d="M4 13.5c2.2 1.4 3.6 3 4.6 5.2C11 12.8 14.9 8 20.5 4.5" />
+                      </svg>
                     </span>
-                  ))}
-                  , yang satunya ikut menemani
-                </p>
-              )}
+                    <span className="who__name">{p.name}</span>
+                    <span className="who__kind mono">{taken ? (partner.inside ? 'sudah di dalam' : 'di pintu') : characters[p.character].label}</span>
+                  </button>
+                )
+              })}
             </fieldset>
+
+            <Companion net={net} partner={partner} other={other} together={together} />
 
             <p className="ticket__fine">
               Simpan tiket ini. Karya boleh dilihat dari dekat, tapi jangan disentuh. Kualitas gambar:{' '}
@@ -166,8 +228,7 @@ export default function TicketIntro({ stageRef }) {
           <button type="button" className="ticket__stub" onClick={tear} autoFocus aria-label="Sobek tiket dan masuk">
             <span className="stub__admit mono">
               Berlaku
-              <br />
-              {together ? 2 : 1} orang
+              <br />2 orang
             </span>
             <span className="stub__barcode" aria-hidden="true">
               {bars.map((w, i) => (

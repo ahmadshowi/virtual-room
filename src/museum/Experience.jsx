@@ -14,6 +14,8 @@ import BoothCapture from './BoothCapture'
 import ChallengeProps from './ChallengeProps'
 import AmbientParticles from './AmbientParticles'
 import ExtraProps from './ExtraProps'
+import RemotePlayers from '../components/multiplayer/RemotePlayers'
+import { SelfBubble } from '../components/multiplayer/ChatBubble'
 
 /**
  * Root scene 3D.
@@ -28,6 +30,8 @@ export default function Experience() {
   const modalOpen = useStore((s) => !!s.openPhotoId || s.activeGame === 'quiz' || s.activeGame === 'puzzle' || s.progressOpen)
   const together = useStore((s) => s.settings.together)
   const person = useStore((s) => s.settings.person)
+  // Pasangan asli sudah di dalam → pendamping otomatis tidak perlu
+  const partnerInside = useStore((s) => s.peers.some((p) => p.inside))
   const q = getQuality(qualityName)
 
   return (
@@ -52,7 +56,9 @@ export default function Experience() {
         <MuseumRoom />
         <Furniture />
         <Player />
-        {together && <Partner personId={partnerOf(person).id} />}
+        {together && !partnerInside && <Partner personId={partnerOf(person).id} />}
+        <RemotePlayers />
+        <SelfBubble />
       </Suspense>
       {coreReady && (
         <Suspense fallback={null}>
