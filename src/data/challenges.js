@@ -1,23 +1,44 @@
 /**
  * TANTANGAN & PETI HARTA KARUN
  * ============================
- * Selesaikan ketiga tantangan → peti di tengah aula terbuka dan berisi ucapan.
+ * Selesaikan keempat tantangan → peti di tengah aula minta kata rahasia → montase & ucapan.
  * Semua teks di bawah ini contoh — ganti sesukamu.
  *
  * Posisi memakai koordinat yang sama dengan photos.js (meter; lihat denah di museumLayout.js).
  * Progres tersimpan di browser; bisa diulang lewat ⚙ Pengaturan → "Ulangi tantangan".
  */
 export const challenges = {
-  /** 1. Amplop kecil tersembunyi. Dekati lalu tekan E (atau ketuk tombolnya) untuk mengambil. */
+  /**
+   * 1. Amplop kecil tersembunyi. Dekati lalu tekan E (atau ketuk tombolnya) untuk mengambil.
+   *    Tiap amplop menyimpan satu huruf (`letter`). Gabungan hurufnya = kata rahasia pembuka peti
+   *    (lihat `chest.secretWord`). Jumlah amplop harus sama dengan jumlah huruf kata rahasia.
+   */
   envelopes: {
     title: 'Temukan amplop tersembunyi',
-    hint: 'Ada 5 amplop kecil yang bercahaya di sudut-sudut museum.',
+    hint: 'Ada 5 amplop kecil yang bercahaya. Tiap amplop menyimpan satu huruf.',
     items: [
-      { id: 'amplop-1', position: [-12.6, 0.32, 2.3], note: 'Makasih udah sabar, bahkan di hari-hari aku lagi susah dimengerti.' },
-      { id: 'amplop-2', position: [12.6, 0.32, -2.3], note: 'Hal kecil favoritku: dengerin kamu cerita panjang soal harimu kan kan kan.' },
-      { id: 'amplop-3', position: [-16.2, 0.32, -10.2], note: 'Hari biasa jadi terasa lebih ringan kalau ada kamu.' },
-      { id: 'amplop-4', position: [8.9, 0.68, 0.75], note: 'Duduk dulu sebentar. Pelan-pelan aja, kita nggak buru-buru.' },
-      { id: 'amplop-5', position: [4.4, 0.32, 10.5], note: 'alepyu deh pokoknya.' },
+      { id: 'amplop-1', letter: 'R', position: [-12.6, 0.32, 2.3], note: 'Makasih udah sabar, bahkan di hari-hari aku lagi susah dimengerti.' },
+      { id: 'amplop-2', letter: 'U', position: [12.6, 0.32, -2.3], note: 'Hal kecil favoritku: dengerin kamu cerita panjang soal harimu.' },
+      { id: 'amplop-3', letter: 'M', position: [-16.2, 0.32, -10.2], note: 'Hari biasa jadi terasa lebih ringan kalau ada kamu.' },
+      { id: 'amplop-4', letter: 'A', position: [8.9, 0.68, 0.75], note: 'Duduk dulu sebentar. Pelan-pelan aja, kita nggak buru-buru.' },
+      { id: 'amplop-5', letter: 'H', position: [4.4, 0.32, 10.5], note: 'Yang paling aku syukuri tahun ini? Masih kamu.' },
+    ],
+  },
+
+  /**
+   * 4. Garis waktu: ketuk foto sesuai urutan kejadiannya. Tulis `photoIds` URUT dari yang
+   *    paling lama — urutan di layar diacak. `caption` (opsional) muncul saat foto berada di
+   *    tempatnya; kosongkan untuk memakai judul foto.
+   */
+  timeline: {
+    title: 'Urutkan cerita kita',
+    hint: 'Cari meja "Garis Waktu" di Ruang Tengah, di depan foto besar.',
+    items: [
+      { photoId: 'senja-di-lembah', caption: 'Awal-awal, masih malu-malu.' },
+      { photoId: 'medan-warna-merah', caption: 'Bioskop pertama. Filmnya? Nggak ada yang inget.' },
+      { photoId: 'cakrawala-laut', caption: 'Liburan pertama berdua.' },
+      { photoId: 'malam-pegunungan', caption: 'Bianglala, takut tapi pura-pura berani.' },
+      { photoId: 'orbit-emas', caption: 'Wisuda. Kamu ada di barisan depan.' },
     ],
   },
 
@@ -40,16 +61,31 @@ export const challenges = {
     grid: 3,
   },
 
-  /** Peti di tengah aula — isinya ucapan. */
+  /**
+   * Peti di tengah aula. Setelah semua tantangan selesai, peti minta kata rahasia
+   * (huruf-huruf dari amplop). Lalu: montase foto → hitungan hari bersama → surat.
+   */
   chest: {
     lockedHint: 'Peti ini terkunci. Selesaikan semua tantangan untuk membukanya.',
+    /** Kata rahasia = gabungan huruf amplop (huruf besar, tanpa spasi) */
+    secretWord: 'RUMAH',
+    lockPrompt: 'Susun huruf dari amplop-amplop tadi.',
+    /** Montase sebelum surat: foto (id dari photos.js) + satu kalimat pendek per foto */
+    montage: [
+      { photoId: 'senja-di-lembah', line: 'Dari malam-malam yang biasa aja,' },
+      { photoId: 'cakrawala-laut', line: 'ke tempat-tempat yang dulu cuma wacana,' },
+      { photoId: 'gurun-jingga', line: 'sampai hari ini.' },
+    ],
+    /** Kalimat di atas hitungan hari (angka dihitung otomatis dari exhibition.since) */
+    countLabel: 'hari kita jalanin bareng',
     title: 'Happy Anniversary',
     message: [
       'Nggak kerasa ya, udah sejauh ini.',
       'Makasih udah tetap milih aku, di hari yang gampang maupun yang berat.',
       'Aku senang bisa tumbuh bareng kamu. Semoga kita terus saling jaga, saling ingetin, dan tetap banyak ketawa.',
-      'Happy anniversarry. Sampai tahun-tahun berikutnya.',
     ],
+    /** Baris penutup — kata rahasia ditampilkan besar di bawahnya */
+    closing: 'Ke mana pun kita pergi, kamu tetap',
     from: 'Showi',
   },
 }

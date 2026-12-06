@@ -8,7 +8,7 @@ import SettingsPanel from './components/ui/SettingsPanel'
 import FpsCounter from './components/ui/FpsCounter'
 import PhotoBooth from './components/ui/PhotoBooth'
 import IntroOverlay from './components/ui/IntroOverlay'
-import { ProgressPanel, Toast, QuizGame, PuzzleGame, ChestReveal } from './components/ui/ChallengeUI'
+import { ProgressPanel, Toast, QuizGame, PuzzleGame, TimelineGame, ChestReveal } from './components/ui/ChallengeUI'
 import { store, useStore, canControl } from './store'
 import { installInput } from './lib/input'
 import { setAudioEnabled } from './lib/audio'
@@ -77,6 +77,7 @@ export default function App() {
           <ProgressPanel />
           <QuizGame />
           <PuzzleGame />
+          <TimelineGame />
           <ChestReveal />
           <Toast />
         </>

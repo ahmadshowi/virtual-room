@@ -1387,26 +1387,456 @@ input[type='range'] {
   opacity: 0.5;
   cursor: default;
 }
-.confetti {
+.letter__closing {
+  margin-top: 22px;
+  animation: rise-in 1s var(--ease) both;
+}
+.letter__closing p {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 21px;
+}
+.letter__word {
+  margin-top: 4px !important;
+  font-style: normal !important;
+  font-size: 58px !important;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 1.05;
+  background: linear-gradient(100deg, #7a4f17 0%, #b0812f 38%, #e6c27a 50%, #b0812f 62%, #7a4f17 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: word-in 1.4s var(--ease) both, shimmer 5s linear 2.5s infinite;
+}
+@keyframes word-in {
+  from {
+    opacity: 0;
+    letter-spacing: 0.35em;
+    filter: blur(6px);
+  }
+}
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -150% 0;
+  }
+}
+.letter__actions {
+  animation: rise-in 0.8s var(--ease) both;
+}
+.letter--plain .letter__actions {
+  animation: none;
+}
+
+/* Tahap peti: makin gelap saat montase / hitungan hari supaya fokus */
+.chest--lock {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 140, 0.18), rgba(10, 9, 7, 0.55) 70%);
+}
+.chest--opening {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 140, 0.25), rgba(10, 9, 7, 0) 60%);
+}
+.chest--montage,
+.chest--count {
+  background: rgba(8, 7, 6, 0.94);
+  transition: background 1.2s;
+}
+.chest--message,
+.chest--reply {
+  background: radial-gradient(circle at 50% 45%, rgba(255, 214, 140, 0.22), rgba(10, 9, 7, 0.86) 70%);
+}
+
+/* ---------- Debu emas (pengganti konfeti) */
+.gold-dust {
   position: absolute;
   inset: 0;
   overflow: hidden;
   pointer-events: none;
 }
-.confetti i {
+.gold-dust i {
   position: absolute;
-  top: -20px;
-  width: 9px;
-  height: 14px;
-  border-radius: 2px;
-  animation-name: confetti-fall;
+  bottom: -10px;
+  border-radius: 50%;
+  background: #ffe3a3;
+  box-shadow: 0 0 8px 2px rgba(255, 205, 120, 0.55);
+  opacity: 0;
+  animation-name: dust-rise;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
 }
-@keyframes confetti-fall {
-  to {
-    transform: translate3d(40px, 110vh, 0) rotate(720deg);
+@keyframes dust-rise {
+  10% {
+    opacity: var(--op);
   }
+  80% {
+    opacity: var(--op);
+  }
+  to {
+    opacity: 0;
+    transform: translate3d(var(--drift), -105vh, 0);
+  }
+}
+
+/* ---------- Gembok kata rahasia */
+.lock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  width: min(460px, 100%);
+  padding: 34px 28px 26px;
+  border-radius: 18px;
+  background: rgba(22, 19, 15, 0.92);
+  border: 1px solid rgba(210, 178, 122, 0.35);
+  color: var(--ink);
+  text-align: center;
+  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.8);
+  animation: card-in 0.5s var(--ease);
+}
+.lock__eyebrow {
+  margin: 0;
+  font-size: 11px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.lock__title {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.lock__note,
+.lock__hint {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--ink-2);
+}
+.lock__hint {
+  min-height: 1.4em;
+  color: var(--ink-3);
+}
+.lock__slots {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 4px;
+}
+.lock__slot {
+  display: grid;
+  place-items: center;
+  width: 50px;
+  height: 60px;
+  border: 0;
+  border-bottom: 2px solid rgba(210, 178, 122, 0.45);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--display);
+  font-size: 34px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s, color 0.3s, text-shadow 0.3s;
+}
+.lock__slot.is-filled {
+  border-color: var(--accent);
+}
+.lock__slots.is-wrong {
+  animation: shake 0.4s;
+}
+.lock__slots.is-wrong .lock__slot {
+  color: #e08a80;
+  border-color: #e08a80;
+}
+.lock__slots.is-right .lock__slot {
+  color: #ffe3a3;
+  border-color: #ffe3a3;
+  text-shadow: 0 0 18px rgba(255, 205, 120, 0.9);
+}
+.lock__tiles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.lock__tile {
+  width: 48px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid rgba(210, 178, 122, 0.5);
+  background: linear-gradient(#2b251d, #1d1914);
+  color: #f3e3c3;
+  font-family: var(--display);
+  font-size: 26px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.15s, opacity 0.2s, border-color 0.2s;
+}
+.lock__tile:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+.lock__tile:disabled {
+  opacity: 0.18;
+  cursor: default;
+}
+
+/* ---------- Montase foto */
+.montage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+.montage__frame {
+  position: absolute;
+  margin: 0;
+  height: min(62vh, 104vw);
+  aspect-ratio: 3 / 4;
+  top: 9vh;
+  left: 50%;
+  translate: -50% 0;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 30px 90px -10px rgba(0, 0, 0, 0.9);
+  opacity: 0;
+  transition: opacity 1.2s var(--ease);
+}
+.montage__frame.is-on {
+  opacity: 1;
+}
+.montage__frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.montage__frame.is-on img {
+  animation: ken-burns linear both;
+}
+@keyframes ken-burns {
+  from {
+    transform: scale(1.12) translate(1.5%, 1%);
+  }
+  to {
+    transform: scale(1) translate(0, 0);
+  }
+}
+.montage__line {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(9vh + min(62vh, 104vw) + 3vh);
+  margin: 0;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+  padding: 0 24px;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(22px, 3.2vw, 32px);
+  text-align: center;
+  animation: rise-in 1.1s var(--ease) 0.3s both;
+}
+.montage__skip {
+  position: absolute;
+  right: calc(18px + var(--safe-r));
+  bottom: calc(16px + var(--safe-b));
+  font-size: 10.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------- Hitungan hari */
+.daycount {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+  animation: rise-in 1s var(--ease) both;
+}
+.daycount__num {
+  font-family: var(--display);
+  font-size: clamp(76px, 14vw, 150px);
+  font-weight: 600;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: #ffe9b8;
+  text-shadow: 0 0 40px rgba(255, 200, 110, 0.35);
+}
+.daycount__label {
+  font-family: var(--display);
+  font-style: italic;
+  font-size: clamp(22px, 3vw, 30px);
+}
+.daycount__since {
+  margin-top: 10px;
+  font-size: 11px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+
+/* ---------- Huruf terkumpul (panel tantangan) */
+.letter-slots {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #efe8dc;
+}
+.letter-slots__label {
+  font-size: 10.5px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--paper-ink-2);
+}
+.letter-slots__row {
+  display: flex;
+  gap: 5px;
+}
+.letter-slots__cell {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 30px;
+  border-bottom: 1.5px solid rgba(30, 27, 23, 0.25);
+  font-family: var(--display);
+  font-size: 20px;
+  font-weight: 600;
+}
+.letter-slots__cell.is-filled {
+  border-color: #b08a4a;
+  color: #8a6524;
+}
+
+/* ---------- Garis waktu */
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  margin: 4px 0 0;
+  padding: 14px 0 0;
+  list-style: none;
+  position: relative;
+}
+.timeline::before {
+  content: '';
+  position: absolute;
+  left: 4%;
+  right: 4%;
+  top: 6px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #b08a4a 12%, #b08a4a 88%, transparent);
+}
+.timeline__slot {
+  position: relative;
+  aspect-ratio: 3 / 4;
+  border-radius: 6px;
+  border: 1.5px dashed rgba(30, 27, 23, 0.2);
+  overflow: hidden;
+}
+.timeline__slot::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  translate: -50% 0;
+  border-radius: 50%;
+  background: #d9cfbf;
+}
+.timeline__slot.is-filled {
+  border: 0;
+  overflow: visible;
+  animation: card-in 0.45s var(--ease);
+}
+.timeline__slot.is-filled::before {
+  background: #b08a4a;
+  box-shadow: 0 0 0 3px rgba(176, 138, 74, 0.2);
+}
+.timeline__slot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: 0 8px 20px -8px rgba(0, 0, 0, 0.45);
+}
+.timeline__n {
+  position: absolute;
+  inset: auto 0 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--paper-ink-2);
+}
+.timeline__slot.is-filled .timeline__n {
+  color: #fff;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+.timeline__caption {
+  margin: 0;
+  min-height: 1.5em;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 19px;
+  animation: rise-in 0.6s var(--ease) both;
+}
+.timeline__deck {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+  gap: 10px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid rgba(30, 27, 23, 0.1);
+}
+.timeline__card {
+  aspect-ratio: 3 / 4;
+  padding: 5px 5px 16px;
+  border: 0;
+  border-radius: 4px;
+  background: #fff;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
+  transition: transform 0.2s var(--ease), opacity 0.3s;
+}
+.timeline__card:nth-child(odd) {
+  rotate: -2deg;
+}
+.timeline__card:nth-child(even) {
+  rotate: 2.5deg;
+}
+.timeline__card:hover:not(:disabled) {
+  transform: translateY(-4px);
+}
+.timeline__card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.timeline__card.is-used {
+  opacity: 0.15;
+  cursor: default;
+}
+.timeline__card.is-wrong {
+  animation: shake 0.4s;
+  outline: 2px solid #c0574d;
 }
 @media (max-width: 640px) {
   .game-card {

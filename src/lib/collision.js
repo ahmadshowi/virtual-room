@@ -23,9 +23,10 @@ export function buildColliders() {
   }
   for (const p of plinths) list.push({ ...boxFromCenter(p.x, p.z, p.size + 0.04, p.size + 0.04, p.height + 0.8), kind: 'furniture' })
   for (const p of planters) list.push({ ...boxFromCenter(p.x, p.z, 0.75, 0.75, 1.6), kind: 'furniture' })
-  const { chest, quiz, puzzle } = gameProps
+  const { chest, quiz, puzzle, timeline } = gameProps
   list.push({ ...boxFromCenter(chest.x, chest.z, chest.size, chest.size, 1.4), kind: 'furniture' })
   for (const p of [quiz, puzzle]) list.push({ ...boxFromCenter(p.x, p.z, p.w, p.d, 1.6), kind: 'furniture' })
+  list.push({ ...boxFromCenter(timeline.x, timeline.z, timeline.w, timeline.d, 1.1), kind: 'furniture' })
   const { gramophone, tree, table, rope } = extraProps
   list.push({ ...boxFromCenter(gramophone.x, gramophone.z, gramophone.size, gramophone.size, 1.2), kind: 'furniture' })
   list.push({ ...boxFromCenter(tree.x, tree.z, tree.size, tree.size, 2.5), kind: 'furniture' })

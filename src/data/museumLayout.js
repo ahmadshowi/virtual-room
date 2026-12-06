@@ -107,6 +107,7 @@ export const gameProps = {
   chest: { x: 0, z: 0, size: 0.75 }, // tiang + peti di tengah aula
   quiz: { x: -12, z: 10.7, rotY: Math.PI, w: 0.9, d: 0.6 }, // kios kuis di galeri barat
   puzzle: { x: 12, z: 10.7, rotY: Math.PI, w: 1.2, d: 0.7 }, // papan puzzle di galeri timur
+  timeline: { x: 0, z: -9.3, rotY: 0, w: 1.7, d: 0.6 }, // meja garis waktu di aula, depan foto besar (menghadap selatan)
 }
 
 /** Properti tambahan (isinya di data/extras.js) */

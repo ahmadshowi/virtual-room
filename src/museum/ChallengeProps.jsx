@@ -25,6 +25,9 @@ export default function ChallengeProps() {
       <Suspense fallback={null}>
         <PuzzleEasel shared={shared} />
       </Suspense>
+      <Suspense fallback={null}>
+        <TimelineTable shared={shared} />
+      </Suspense>
       <TreasureChest shared={shared} />
     </group>
   )
@@ -262,11 +265,81 @@ function PuzzleEasel({ shared }) {
   )
 }
 
+// ------------------------------------------------------------------ meja garis waktu
+/** Urutan acak tetap (deterministik) supaya polaroid di meja tidak berpindah tiap render */
+function scrambled(n) {
+  const order = [...Array(n).keys()]
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = (i * 5 + 2) % (i + 1)
+    ;[order[i], order[j]] = [order[j], order[i]]
+  }
+  if (order.every((v, i) => v === i)) order.reverse()
+  return order
+}
+
+function TimelineTable({ shared }) {
+  const p = gameProps.timeline
+  const done = useStore((s) => s.progress.timeline)
+  const items = challenges.timeline.items
+  const list = items.map((it) => photos.find((ph) => ph.id === it.photoId) ?? photos[0])
+  const texes = useTexture(list.map((ph) => ph.thumb || ph.src))
+  const mats = useMemo(
+    () =>
+      texes.map((t) => {
+        t.colorSpace = THREE.SRGBColorSpace
+        return new THREE.MeshStandardMaterial({ map: t, roughness: 0.7, emissiveMap: t, emissive: '#ffffff', emissiveIntensity: 0.1 })
+      }),
+    [texes],
+  )
+  useEffect(() => () => mats.forEach((m) => m.dispose()), [mats])
+  const order = useMemo(() => (done ? [...items.keys()] : scrambled(items.length)), [done, items])
+
+  const { box, plane } = shared.geos
+  const { woodDark, gold, sign, board } = shared.mats
+  const top = 0.92
+  const n = items.length
+  const span = Math.min(1.5, n * 0.3)
+  const step = span / n
+  const pw = step * 0.78
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+      {/* meja pajang rendah: kaki, permukaan, lis emas */}
+      {[-1, 1].map((sx) =>
+        [-1, 1].map((sz) => <mesh key={`${sx}${sz}`} geometry={box} material={woodDark} scale={[0.05, top, 0.05]} position={[sx * (p.w / 2 - 0.08), top / 2, sz * (p.d / 2 - 0.08)]} castShadow />),
+      )}
+      <mesh geometry={box} material={woodDark} scale={[p.w, 0.05, p.d]} position-y={top} castShadow receiveShadow />
+      <mesh geometry={box} material={gold} scale={[p.w + 0.01, 0.012, p.d + 0.01]} position-y={top - 0.03} />
+      {/* garis waktu: benang emas tipis dengan titik di bawah tiap foto */}
+      <mesh geometry={box} material={gold} scale={[span, 0.004, 0.006]} position={[0, top + 0.03, 0.17]} />
+      {/* polaroid miring di atas meja */}
+      {order.map((src, i) => {
+        const x = -span / 2 + step * (i + 0.5)
+        const tilt = done ? 0 : ((i * 37) % 7) / 7 - 0.45
+        return (
+          <group key={i} position={[x, top + 0.03, -0.02]} rotation={[-Math.PI / 2 + 0.18, 0, tilt * 0.25]}>
+            <mesh geometry={box} material={board} scale={[pw + 0.03, pw * 1.33 + 0.07, 0.006]} position-y={-0.015} castShadow />
+            <mesh geometry={plane} material={mats[src]} scale={[pw, pw * 1.33, 1]} position-z={0.004} />
+          </group>
+        )
+      })}
+      {/* papan nama berdiri di belakang */}
+      <mesh geometry={box} material={sign} scale={[0.86, 0.2, 0.03]} position={[0, top + 0.2, -p.d / 2 + 0.04]} rotation-x={-0.12} castShadow />
+      <Text font={FONT_DISPLAY} fontSize={0.085} color="#f3e3c3" anchorX="center" anchorY="middle" position={[0, top + 0.215, -p.d / 2 + 0.06]} rotation-x={-0.12}>
+        Garis Waktu
+      </Text>
+      <Text font={FONT_BODY} fontSize={0.026} letterSpacing={0.12} color="#c9b48a" anchorX="center" anchorY="middle" position={[0, top + 0.145, -p.d / 2 + 0.06]} rotation-x={-0.12}>
+        MANA YANG DULUAN?
+      </Text>
+      <StatusMarker done={done} y={top + 0.95} shared={shared} />
+    </group>
+  )
+}
+
 // ------------------------------------------------------------------ peti harta karun
 function TreasureChest({ shared }) {
   const p = gameProps.chest
   const progress = useStore((s) => s.progress)
-  const opening = useStore((s) => s.activeGame === 'chest')
+  const opening = useStore((s) => s.activeGame === 'chest' && s.chestStage && s.chestStage !== 'lock')
   const near = useStore((s) => s.nearbyThing === 'chest')
   const tasks = taskList(progress)
   const unlocked = allDone(progress)
@@ -337,7 +410,7 @@ function TreasureChest({ shared }) {
       <mesh geometry={box} material={gold} scale={[0.72, 0.015, 0.72]} position-y={top - 0.1} />
       {/* permata: menyala per tantangan yang selesai */}
       {tasks.map((task, i) => (
-        <mesh key={task.id} geometry={gem} material={task.done ? gemOn : gemOff} position={[(i - 1) * 0.16, top - 0.05, 0.36]} rotation-y={0.4} />
+        <mesh key={task.id} geometry={gem} material={task.done ? gemOn : gemOff} position={[(i - (tasks.length - 1) / 2) * 0.15, top - 0.05, 0.36]} rotation-y={0.4} />
       ))}
 
       {/* peti */}

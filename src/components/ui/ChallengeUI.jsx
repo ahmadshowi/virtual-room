@@ -2,9 +2,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { store, useStore } from '../../store'
 import { challenges } from '../../data/challenges'
 import { photos } from '../../data/photos'
-import { exhibition } from '../../data/exhibition'
-import { taskList, allDone } from '../../lib/progress'
-import { completeQuiz, completePuzzle, markChestOpened } from '../../lib/challengeActions'
+import { taskList, allDone, collectedLetters } from '../../lib/progress'
+import { completeQuiz, completePuzzle, completeTimeline } from '../../lib/challengeActions'
 import { playUiClick } from '../../lib/audio'
 import { IconClose } from './icons'
 
@@ -63,8 +62,28 @@ export function ProgressPanel() {
             </li>
           ))}
         </ul>
-        <p className="game-card__note">{allDone(progress) ? 'Datangi peti di tengah "Ruang Tengah" lalu buka.' : challenges.chest.lockedHint}</p>
+        <LetterSlots progress={progress} />
+        <p className="game-card__note">{allDone(progress) ? 'Datangi peti di tengah "Ruang Tengah", lalu susun kata rahasianya.' : challenges.chest.lockedHint}</p>
       </div>
+    </div>
+  )
+}
+
+/** Huruf-huruf dari amplop yang sudah ditemukan (sisanya kosong) */
+function LetterSlots({ progress }) {
+  const letters = collectedLetters(progress)
+  const total = challenges.envelopes.items.filter((e) => e.letter).length
+  if (!total) return null
+  return (
+    <div className="letter-slots" aria-label={`Huruf terkumpul: ${letters.join(' ') || 'belum ada'}`}>
+      <span className="letter-slots__label mono">huruf terkumpul</span>
+      <span className="letter-slots__row">
+        {Array.from({ length: total }, (_, k) => (
+          <span key={k} className={`letter-slots__cell ${letters[k] ? 'is-filled' : ''}`}>
+            {letters[k] ?? ''}
+          </span>
+        ))}
+      </span>
     </div>
   )
 }
@@ -254,135 +273,102 @@ export function PuzzleGame() {
   )
 }
 
-// ------------------------------------------------------------------ peti: ucapan + surat balasan
-export function ChestReveal() {
-  const active = useStore((s) => s.activeGame === 'chest')
-  const [stage, setStage] = useState('opening') // opening → message → reply
-  const [reply, setReply] = useState('')
-  const confetti = useMemo(
-    () =>
-      Array.from({ length: 70 }, (_, i) => ({
-        left: Math.random() * 100,
-        delay: Math.random() * 1.8,
-        dur: 2.8 + Math.random() * 2.2,
-        hue: ['#e8b04b', '#e26d6d', '#f3e3c3', '#9fd0a8', '#e89bc1'][i % 5],
-        rot: Math.random() * 360,
-      })),
-    [],
-  )
+// ------------------------------------------------------------------ garis waktu
+function shuffledIdx(n) {
+  const a = [...Array(n).keys()]
+  do {
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1))
+      ;[a[i], a[j]] = [a[j], a[i]]
+    }
+  } while (n > 1 && a.every((v, i) => v === i))
+  return a
+}
+
+export function TimelineGame() {
+  const active = useStore((s) => s.activeGame === 'timeline')
+  const items = challenges.timeline.items
+  const [deck, setDeck] = useState(() => shuffledIdx(items.length))
+  const [placed, setPlaced] = useState([]) // indeks item yang sudah di garis waktu, urut
+  const [wrong, setWrong] = useState(null)
+  const solved = placed.length === items.length
   useEffect(() => {
-    if (!active) return
-    setStage('opening')
-    const id = setTimeout(() => setStage('message'), 1500)
-    return () => clearTimeout(id)
-  }, [active])
+    if (active) {
+      setDeck(shuffledIdx(items.length))
+      setPlaced([])
+      setWrong(null)
+    }
+  }, [active, items.length])
   if (!active) return null
 
-  const close = () => {
-    markChestOpened()
-    closeGame()
+  const tap = (k) => {
+    if (solved || placed.includes(k)) return
+    playUiClick()
+    if (k === placed.length) {
+      const next = [...placed, k]
+      setPlaced(next)
+      setWrong(null)
+      if (next.length === items.length) completeTimeline()
+    } else {
+      setWrong(k)
+      setTimeout(() => setWrong((w) => (w === k ? null : w)), 700)
+    }
   }
-  const c = challenges.chest
+  const photoOf = (k) => photos.find((p) => p.id === items[k].photoId) ?? photos[0]
+  const last = placed.length ? items[placed[placed.length - 1]] : null
 
   return (
-    <div className={`chest ${stage !== 'opening' ? 'is-revealed' : ''}`} role="dialog" aria-modal="true" aria-labelledby="chest-title">
-      {stage !== 'opening' && (
-        <div className="confetti" aria-hidden="true">
-          {confetti.map((p, i) => (
-            <i key={i} style={{ left: `${p.left}%`, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, background: p.hue, rotate: `${p.rot}deg` }} />
-          ))}
-        </div>
-      )}
-      {stage === 'message' && (
-        <div className="letter">
-          <p className="letter__eyebrow mono">untuk kamu</p>
-          <h2 id="chest-title" className="letter__title">
-            {c.title}
-          </h2>
-          {c.message.map((line, i) => (
-            <p key={i} className="letter__line" style={{ animationDelay: `${0.4 + i * 0.6}s` }}>
-              {line}
-            </p>
-          ))}
-          <p className="letter__from" style={{ animationDelay: `${0.4 + c.message.length * 0.6}s` }}>
-            — {c.from}
-          </p>
-          <div className="letter__actions">
-            <button className="btn btn--primary" onClick={() => setStage('reply')}>
-              Tulis balasan
-            </button>
-            <button className="btn btn--ghost" onClick={close}>
-              Tutup
-            </button>
+    <div className="modal" role="dialog" aria-modal="true" aria-labelledby="timeline-title">
+      <div className="game-card">
+        <button className="game-card__close icon-btn" onClick={closeGame} aria-label="Tutup">
+          <IconClose />
+        </button>
+        <p className="game-card__eyebrow mono">
+          {challenges.timeline.title} · {placed.length}/{items.length}
+        </p>
+        <h2 id="timeline-title" className="game-card__title">
+          {solved ? 'Begitulah ceritanya.' : placed.length ? 'Lalu?' : 'Yang mana duluan?'}
+        </h2>
+        <ol className="timeline" aria-label="Garis waktu">
+          {items.map((_, k) => {
+            const it = placed[k]
+            return (
+              <li key={k} className={`timeline__slot ${it !== undefined ? 'is-filled' : ''}`}>
+                {it !== undefined && <img src={photoOf(it).thumb || photoOf(it).src} alt={photoOf(it).title} />}
+                <span className="timeline__n mono">{k + 1}</span>
+              </li>
+            )
+          })}
+        </ol>
+        <p className="timeline__caption" key={placed.length} aria-live="polite">
+          {last ? last.caption || photoOf(placed[placed.length - 1]).title : 'Ketuk foto sesuai urutan kejadiannya, dari yang paling lama.'}
+        </p>
+        {!solved ? (
+          <div className="timeline__deck">
+            {deck.map((k) => (
+              <button
+                key={k}
+                className={`timeline__card ${placed.includes(k) ? 'is-used' : ''} ${wrong === k ? 'is-wrong' : ''}`}
+                onClick={() => tap(k)}
+                disabled={placed.includes(k)}
+                aria-label={photoOf(k).title}
+              >
+                <img src={photoOf(k).thumb || photoOf(k).src} alt="" />
+              </button>
+            ))}
           </div>
-        </div>
-      )}
-      {stage === 'reply' && (
-        <div className="letter">
-          <p className="letter__eyebrow mono">surat balasan</p>
-          <h2 id="chest-title" className="letter__title letter__title--small">
-            Tulis pesan untuk {c.from}
-          </h2>
-          <textarea className="letter__input" value={reply} onChange={(e) => setReply(e.target.value)} placeholder="Tulis di sini…" rows={6} maxLength={600} autoFocus />
-          <div className="letter__actions">
-            <button className="btn btn--primary" disabled={!reply.trim()} onClick={() => downloadLetter(reply, c.from)}>
-              Simpan sebagai kartu
-            </button>
-            <button className="btn btn--ghost" onClick={() => setStage('message')}>
-              Kembali
-            </button>
-            <button className="btn btn--ghost" onClick={close}>
-              Tutup
-            </button>
-          </div>
-        </div>
-      )}
+        ) : (
+          <button className="btn btn--primary" onClick={closeGame}>
+            Lanjut menjelajah
+          </button>
+        )}
+        {wrong !== null && <p className="game-card__note">Hmm, kayaknya itu belakangan deh.</p>}
+      </div>
     </div>
   )
 }
 
-/** Gambar surat balasan ke kanvas lalu unduh sebagai JPG */
-function downloadLetter(text, to) {
-  const W = 1080
-  const H = 1350
-  const c = document.createElement('canvas')
-  c.width = W
-  c.height = H
-  const ctx = c.getContext('2d')
-  ctx.fillStyle = '#f6f2ea'
-  ctx.fillRect(0, 0, W, H)
-  ctx.strokeStyle = '#d2b27a'
-  ctx.lineWidth = 4
-  ctx.strokeRect(50, 50, W - 100, H - 100)
-  ctx.fillStyle = '#1e1b17'
-  ctx.textAlign = 'center'
-  ctx.font = '600 72px "Cormorant Garamond", serif'
-  ctx.fillText(`Untuk ${to}`, W / 2, 210)
-  ctx.font = 'italic 500 44px "Cormorant Garamond", serif'
-  ctx.textAlign = 'left'
-  // Bungkus teks per kata
-  const lines = []
-  for (const para of text.split('\n')) {
-    let line = ''
-    for (const word of para.split(' ')) {
-      const test = line ? `${line} ${word}` : word
-      if (ctx.measureText(test).width > W - 260 && line) {
-        lines.push(line)
-        line = word
-      } else line = test
-    }
-    lines.push(line)
-  }
-  lines.slice(0, 18).forEach((l, i) => ctx.fillText(l, 130, 330 + i * 60))
-  ctx.textAlign = 'center'
-  ctx.fillStyle = '#5d564d'
-  ctx.font = '400 26px "DM Mono", monospace'
-  ctx.fillText(`${exhibition.title.toUpperCase()} · ${new Date().toLocaleDateString('id-ID')}`, W / 2, H - 110)
-  const a = document.createElement('a')
-  a.href = c.toDataURL('image/jpeg', 0.92)
-  a.download = 'surat-balasan.jpg'
-  a.click()
-}
+export { default as ChestReveal } from './ChestReveal'
 
 /** Prompt interaksi untuk objek tantangan terdekat */
 export function useThingPrompt() {
@@ -394,10 +380,11 @@ export function useThingPrompt() {
     if (id.startsWith('amplop')) return { action: 'Ambil', title: 'Ada amplop kecil di sini' }
     if (id === 'quiz') return { action: progress.quiz ? 'Main lagi' : 'Mainkan', title: challenges.quiz.title }
     if (id === 'puzzle') return { action: progress.puzzle ? 'Main lagi' : 'Mainkan', title: challenges.puzzle.title }
+    if (id === 'timeline') return { action: progress.timeline ? 'Main lagi' : 'Mainkan', title: 'Garis waktu' }
     if (id === 'gramophone') return { action: music ? 'Jeda' : 'Putar', title: 'Gramofon' }
     if (id === 'tree') return { action: 'Baca', title: 'Pohon harapan' }
     if (id === 'table') return { action: 'Lihat', title: 'Meja kenangan' }
-    if (id === 'chest') return allDone(progress) ? { action: 'Buka', title: 'Peti harta karun' } : { action: 'Terkunci', title: 'Lihat tantangan' }
+    if (id === 'chest') return allDone(progress) ? { action: progress.chestOpened ? 'Buka lagi' : 'Buka', title: 'Peti harta karun' } : { action: 'Terkunci', title: 'Lihat tantangan' }
     return null
   }, [id, progress, music])
 }

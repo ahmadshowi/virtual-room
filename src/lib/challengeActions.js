@@ -14,6 +14,7 @@ export const interactables = [
   ...challenges.envelopes.items.map((e) => ({ id: e.id, kind: 'envelope', x: e.position[0], z: e.position[2], reach: 1.3 })),
   { id: 'quiz', kind: 'quiz', x: gameProps.quiz.x, z: gameProps.quiz.z, reach: 1.9 },
   { id: 'puzzle', kind: 'puzzle', x: gameProps.puzzle.x, z: gameProps.puzzle.z, reach: 2.0 },
+  { id: 'timeline', kind: 'timeline', x: gameProps.timeline.x, z: gameProps.timeline.z, reach: 1.9 },
   { id: 'chest', kind: 'chest', x: gameProps.chest.x, z: gameProps.chest.z, reach: 1.9 },
   { id: 'gramophone', kind: 'gramophone', x: extraProps.gramophone.x, z: extraProps.gramophone.z, reach: 1.5 },
   { id: 'tree', kind: 'tree', x: extraProps.tree.x, z: extraProps.tree.z, reach: 1.9 },
@@ -38,7 +39,7 @@ function setProgress(patch) {
   store.set({ progress })
   saveProgress(progress)
   if (!allDone(before) && allDone(progress)) {
-    setTimeout(() => toast('Peti harta karun terbuka!', 'Semua tantangan selesai. Datangi peti di tengah aula.'), 1800)
+    setTimeout(() => toast('Petinya menunggu', 'Semua tantangan selesai. Datangi peti di tengah aula, dan bawa kata rahasianya.'), 1800)
   }
   return progress
 }
@@ -55,11 +56,12 @@ export function interact(id) {
     if (progress.envelopes.includes(id)) return
     playUiClick()
     const next = setProgress({ envelopes: [...progress.envelopes, id] })
-    const note = challenges.envelopes.items.find((e) => e.id === id)?.note
+    const env = challenges.envelopes.items.find((e) => e.id === id)
     const n = next.envelopes.length
     const total = challenges.envelopes.items.length
-    toast(`Amplop ${n}/${total}`, envelopesDone(next) ? `${note}\n\nSemua amplop sudah ketemu!` : note)
-  } else if (item.kind === 'quiz' || item.kind === 'puzzle') {
+    const letter = env?.letter ? `\n\nHuruf di balik amplop: ${env.letter}` : ''
+    toast(`Amplop ${n}/${total}`, `${env?.note ?? ''}${letter}${envelopesDone(next) ? '\nSemua huruf sudah terkumpul.' : ''}`)
+  } else if (item.kind === 'quiz' || item.kind === 'puzzle' || item.kind === 'timeline') {
     document.exitPointerLock?.()
     store.set({ activeGame: item.kind })
   } else if (item.kind === 'gramophone') {
@@ -88,6 +90,7 @@ export function interact(id) {
 
 export const completeQuiz = () => setProgress({ quiz: true })
 export const completePuzzle = () => setProgress({ puzzle: true })
+export const completeTimeline = () => setProgress({ timeline: true })
 export const markChestOpened = () => setProgress({ chestOpened: true })
 
 export function resetProgress() {

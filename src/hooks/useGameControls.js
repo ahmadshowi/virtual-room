@@ -47,6 +47,9 @@ export function useGameControls(stageRef) {
       if (e.repeat) return
       const s = store.get()
       if (s.phase !== 'playing') return
+      // Sedang mengetik (surat balasan, kata rahasia): biarkan tombol sampai ke kolomnya
+      const tag = e.target?.tagName
+      if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.code !== 'Escape') return
 
       if (e.code === 'KeyE' && !s.booth) {
         if (s.openPhotoId) closePhoto(stageRef.current)
@@ -61,10 +64,10 @@ export function useGameControls(stageRef) {
         else if (s.progressOpen) store.set({ progressOpen: false })
         else if (s.openPhotoId) closePhoto()
         else if (s.settingsOpen) store.set({ settingsOpen: false })
-      } else if (e.code === 'KeyP' && !s.openPhotoId && !s.settingsOpen) {
+      } else if (e.code === 'KeyP' && !s.openPhotoId && !s.settingsOpen && !s.activeGame) {
         unlockPointer()
         store.set({ booth: !s.booth, boothPhoto: null })
-      } else if (e.code === 'KeyH' && !s.openPhotoId) {
+      } else if (e.code === 'KeyH' && !s.openPhotoId && !s.activeGame) {
         store.set({ helpHidden: !s.helpHidden })
       } else if (e.code === 'KeyG' && !s.openPhotoId && !s.settingsOpen && !s.activeGame) {
         requestEmote('Dance')

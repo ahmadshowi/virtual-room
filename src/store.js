@@ -65,8 +65,10 @@ export const store = createStore({
   emoteRequest: null,
   /** Tantangan: objek interaktif terdekat, permainan yang terbuka, progres, notifikasi */
   nearbyThing: null,
-  activeGame: null, // null | 'quiz' | 'puzzle' | 'chest'
+  activeGame: null, // null | 'quiz' | 'puzzle' | 'timeline' | 'chest'
   progressOpen: false,
+  /** Tahap pembukaan peti (components/ui/ChestReveal.jsx): null | 'lock' | 'opening' | 'montage' | … */
+  chestStage: null,
   progress: loadProgress(),
   toast: null, // { title, body, n }
   /** Photo booth: kamera di depan karakter; boothShot naik tiap jepretan, boothPhoto = hasil (data URL) */
