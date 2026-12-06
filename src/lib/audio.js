@@ -68,3 +68,22 @@ export function playUiClick() {
   o.start(t)
   o.stop(t + 0.16)
 }
+
+/** Denting lembut naik (berhasil / cocok): tiga nada arpeggio */
+export function playChime(notes = [659.25, 830.61, 987.77]) {
+  if (!ctx || !enabled || ctx.state !== 'running') return
+  const t0 = ctx.currentTime
+  notes.forEach((f, i) => {
+    const t = t0 + i * 0.09
+    const o = ctx.createOscillator()
+    o.type = 'triangle'
+    o.frequency.setValueAtTime(f, t)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, t)
+    g.gain.exponentialRampToValueAtTime(0.045, t + 0.015)
+    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.9)
+    o.connect(g).connect(master)
+    o.start(t)
+    o.stop(t + 0.95)
+  })
+}

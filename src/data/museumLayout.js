@@ -119,5 +119,24 @@ export const extraProps = {
   rope: { x: 0, z: 0, half: 1.05 }, // tali pembatas beludru di sekeliling peti
 }
 
+/**
+ * Properti permainan berdua (components: museum/CoopProps.jsx). Sisi depan = +Z lokal.
+ * plates: tumpuan "dua kunci" di kiri-kanan peti — person = id orang di exhibition.js.
+ */
+export const coopProps = {
+  plates: [
+    { person: 'a', x: -2.2, z: 0 },
+    { person: 'b', x: 2.2, z: 0 },
+  ],
+  syncBooth: { x: -9.4, z: -9.0, rotY: 0, w: 2.2, d: 1.0 }, // galeri barat, pojok dekat pintu
+  easel: { x: 9.4, z: -9.0, rotY: 0, w: 1.6, d: 1.0 }, // galeri timur, pojok dekat pintu
+  vases: [
+    { x: -1.25, z: -10.6 },
+    { x: 1.25, z: -10.6 },
+    { x: -7.0, z: -10.9 },
+    { x: 7.0, z: -10.9 },
+  ],
+}
+
 /** Titik mulai. yaw 0 = menghadap utara (-Z) */
 export const spawn = { x: 0, z: 7.6, yaw: 0 }

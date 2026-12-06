@@ -28,7 +28,7 @@ export default function HUD({ stageRef }) {
   const thingPrompt = useThingPrompt()
 
   const nearbyPhoto = nearby ? byId[nearby] : null
-  const gameOpen = useStore((s) => !!s.activeGame || s.progressOpen)
+  const gameOpen = useStore((s) => !!s.activeGame || s.progressOpen || !!s.duo)
   const overlayOpen = modalOpen || settingsOpen || gameOpen
 
   return (

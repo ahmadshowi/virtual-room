@@ -1,10 +1,11 @@
 import { store, updateSettings } from '../store'
 import { challenges } from '../data/challenges'
-import { gameProps, extraProps } from '../data/museumLayout'
+import { gameProps, extraProps, coopProps } from '../data/museumLayout'
 import { extras } from '../data/extras'
 import { exhibition } from '../data/exhibition'
 import { saveProgress, allDone, envelopesDone, emptyProgress } from './progress'
 import { playUiClick } from './audio'
+import { sendProgress, setProgressHandler } from './net'
 
 /**
  * Objek interaktif tantangan (dicek jaraknya oleh Player tiap 0.12 detik).
@@ -19,6 +20,8 @@ export const interactables = [
   { id: 'gramophone', kind: 'gramophone', x: extraProps.gramophone.x, z: extraProps.gramophone.z, reach: 1.5 },
   { id: 'tree', kind: 'tree', x: extraProps.tree.x, z: extraProps.tree.z, reach: 1.9 },
   { id: 'table', kind: 'table', x: extraProps.table.x, z: extraProps.table.z, reach: 1.7 },
+  { id: 'sync', kind: 'sync', x: coopProps.syncBooth.x, z: coopProps.syncBooth.z, reach: 2.0 },
+  { id: 'easel', kind: 'draw', x: coopProps.easel.x, z: coopProps.easel.z, reach: 1.9 },
 ]
 export const interactableById = Object.fromEntries(interactables.map((i) => [i.id, i]))
 
@@ -33,15 +36,59 @@ export function toast(title, body) {
   store.set({ toast: { title, body, n } })
 }
 
-function setProgress(patch) {
-  const before = store.get().progress
-  const progress = { ...before, ...patch }
+function commit(before, progress) {
   store.set({ progress })
   saveProgress(progress)
   if (!allDone(before) && allDone(progress)) {
-    setTimeout(() => toast('Petinya menunggu', 'Semua tantangan selesai. Datangi peti di tengah aula, dan bawa kata rahasianya.'), 1800)
+    const duo = store.get().peers.length > 0
+    setTimeout(
+      () =>
+        toast(
+          'Petinya menunggu',
+          duo ? 'Semua tantangan selesai. Datangi peti berdua: masing-masing berdiri di satu tumpuan.' : 'Semua tantangan selesai. Datangi peti di tengah aula, dan bawa kata rahasianya.',
+        ),
+      1800,
+    )
   }
   return progress
+}
+
+function setProgress(patch) {
+  const progress = commit(store.get().progress, { ...store.get().progress, ...patch })
+  sendProgress(progress)
+  return progress
+}
+
+/** Progres gabungan dari server (pasangan menyelesaikan sesuatu) */
+setProgressHandler((p, reset) => {
+  const before = store.get().progress
+  const next = reset
+    ? { ...emptyProgress(), ...p }
+    : {
+        ...before,
+        envelopes: [...before.envelopes, ...(p.envelopes ?? []).filter((e) => !before.envelopes.includes(e))],
+        quiz: before.quiz || !!p.quiz,
+        puzzle: before.puzzle || !!p.puzzle,
+        timeline: before.timeline || !!p.timeline,
+        chestOpened: before.chestOpened || !!p.chestOpened,
+      }
+  if (JSON.stringify(next) === JSON.stringify(before)) return
+  // Kabari bila pasangan yang menyelesaikan
+  const partner = store.get().peers[0]?.name ?? 'Pasanganmu'
+  const gotEnv = next.envelopes.length - before.envelopes.length
+  if (!reset) {
+    if (gotEnv > 0) toast(`${partner} menemukan amplop`, `Huruf baru: ${next.envelopes.slice(-gotEnv).map((id) => challenges.envelopes.items.find((e) => e.id === id)?.letter).join(' ')}`)
+    else if (next.quiz && !before.quiz) toast(`${partner} menyelesaikan kuis`, 'Satu permata di peti menyala.')
+    else if (next.puzzle && !before.puzzle) toast(`${partner} menyusun puzzle`, 'Satu permata di peti menyala.')
+    else if (next.timeline && !before.timeline) toast(`${partner} mengurutkan garis waktu`, 'Satu permata di peti menyala.')
+  }
+  commit(before, next)
+})
+
+/** lib/duo.js mendaftarkan cara memulai permainan berdua (hindari impor melingkar) */
+let duoHandler = null
+export function setDuoHandler(fn) {
+  duoHandler = fn
 }
 
 let wishIndex = 0
@@ -81,9 +128,15 @@ export function interact(id) {
     lastTablePhoto = id
     document.exitPointerLock?.()
     store.set({ openPhotoId: id })
+  } else if (item.kind === 'sync' || item.kind === 'draw') {
+    duoHandler?.(item.kind)
   } else if (item.kind === 'chest') {
     document.exitPointerLock?.()
-    if (allDone(progress)) store.set({ activeGame: 'chest' })
+    const duo = store.get().netStatus === 'online' && store.get().peers.length > 0
+    if (allDone(progress) && duo && !progress.chestOpened) {
+      const [a, b] = exhibition.people
+      toast('Peti dua kunci', `Peti ini dibuka berdua: ${a.name} dan ${b.name} masing-masing berdiri di tumpuan bernama di kiri dan kanan peti.`)
+    } else if (allDone(progress)) store.set({ activeGame: 'chest' })
     else store.set({ progressOpen: true })
   }
 }
@@ -97,4 +150,5 @@ export function resetProgress() {
   const progress = emptyProgress()
   store.set({ progress })
   saveProgress(progress)
+  sendProgress(progress, true)
 }

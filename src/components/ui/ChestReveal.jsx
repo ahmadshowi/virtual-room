@@ -6,6 +6,7 @@ import { exhibition } from '../../data/exhibition'
 import { collectedLetters } from '../../lib/progress'
 import { markChestOpened } from '../../lib/challengeActions'
 import { playUiClick } from '../../lib/audio'
+import { sendGame } from '../../lib/net'
 import { IconClose } from './icons'
 
 /**
@@ -126,6 +127,7 @@ function WordLock({ onClose }) {
     const guess = next.map((id) => tiles.find((t) => t.id === id).ch).join('')
     if (guess === target) {
       setState('right')
+      sendGame({ g: 'chest', a: 'unlock' }) // pasangan yang ada di depan peti ikut terbuka
       setTimeout(() => setStage('opening'), 1100)
     } else {
       setState('wrong')

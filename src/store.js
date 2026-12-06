@@ -94,6 +94,12 @@ export const store = createStore({
   chatUnread: 0,
   typing: {}, // id → bool
   bubble: {}, // id pengirim ('me' = diri sendiri) → { text, n }
+  /** Permainan berdua (lib/duo.js): sesi aktif, undangan masuk, gambar terakhir untuk kuda-kuda */
+  duo: null,
+  duoInvite: null,
+  lastDrawing: null,
+  /** Tumpuan peti dua kunci yang sedang diinjak: { a: bool, b: bool } */
+  plates: {},
 })
 
 export function useStore(selector) {
@@ -113,7 +119,7 @@ export function updateSettings(patch) {
 /** True bila pemain boleh bergerak (tidak ada modal / menu terbuka) */
 export function canControl() {
   const s = store.get()
-  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen && !s.booth && !s.activeGame
+  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen && !s.booth && !s.activeGame && !s.duo
 }
 
 /** Minta karakter memutar emote (lihat lib/emotes.js) */

@@ -10,6 +10,7 @@ import PhotoBooth from './components/ui/PhotoBooth'
 import IntroOverlay from './components/ui/IntroOverlay'
 import { ProgressPanel, Toast, QuizGame, PuzzleGame, TimelineGame, ChestReveal } from './components/ui/ChallengeUI'
 import { ChatPanel } from './components/multiplayer/Together'
+import DuoGames from './components/duo/DuoGames'
 import { connect } from './lib/net'
 import { store, useStore, canControl } from './store'
 import { installInput } from './lib/input'
@@ -86,6 +87,7 @@ export default function App() {
           <PuzzleGame />
           <TimelineGame />
           <ChestReveal />
+          <DuoGames />
           <Toast />
         </>
       )}

@@ -37,11 +37,30 @@ function cleanState(s) {
   return [lim(s[0], 18), lim(s[1], 12), lim(s[2], 1000), Math.max(0, lim(s[3], 6)), s[4] ? 1 : 0, emote]
 }
 
+const BOOL_KEYS = ['quiz', 'puzzle', 'timeline', 'chestOpened']
+/** Progres yang dikirim klien: { envelopes: [id…], quiz, puzzle, timeline, chestOpened } */
+function cleanProgress(p) {
+  const out = { envelopes: [] }
+  if (!p || typeof p !== 'object') p = {}
+  if (Array.isArray(p.envelopes))
+    out.envelopes = [...new Set(p.envelopes.filter((e) => typeof e === 'string' && /^[a-z0-9-]{1,24}$/.test(e)))].slice(0, 30)
+  for (const k of BOOL_KEYS) out[k] = !!p[k]
+  return out
+}
+/** Gabungan: amplop digabung (urutan ditemukan dipertahankan), status selesai di-OR */
+function mergeProgress(a, b) {
+  if (!a) return b
+  const out = { envelopes: [...a.envelopes, ...b.envelopes.filter((e) => !a.envelopes.includes(e))].slice(0, 30) }
+  for (const k of BOOL_KEYS) out[k] = a[k] || b[k]
+  return out
+}
+
 /** Pasang server WebSocket di path /ws pada server HTTP mana pun (produksi atau Vite) */
 export function attachRooms(httpServer) {
-  const wss = new WebSocketServer({ noServer: true, maxPayload: 1024 })
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 }) // 4 KB: cukup untuk goresan gambar
   const rooms = new Map() // kode → Map(id → pemain)
   const history = new Map() // kode → { msgs: [{ person, name, text, ts }], touched }
+  const progress = new Map() // kode → progres tantangan bersama (lihat mergeProgress)
 
   httpServer.on('upgrade', (req, socket, head) => {
     // Upgrade lain (mis. HMR Vite) bukan urusan server ini
@@ -92,7 +111,7 @@ export function attachRooms(httpServer) {
         rooms.set(code, room)
         me = { id: randomUUID(), ws, name: cleanName(m.name), person: cleanPerson(m.person), s: null, dirty: false }
         clearTimeout(joinTimer)
-        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info), history: history.get(code)?.msgs ?? [] })
+        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info), history: history.get(code)?.msgs ?? [], progress: progress.get(code) ?? null })
         broadcast(room, { t: 'join', peer: info(me) })
         room.set(me.id, me)
       } else if (m.t === 's' && me) {
@@ -116,6 +135,14 @@ export function attachRooms(httpServer) {
         if (h.msgs.length > HISTORY_MAX) h.msgs.shift()
         h.touched = now
         broadcast(room, { t: 'chat', id: me.id, person: me.person, text, ts: now }, me.id)
+      } else if (m.t === 'game' && me && m.d && typeof m.d === 'object') {
+        // Permainan berdua (sinkron, tebak gambar, peti): server hanya meneruskan
+        broadcast(room, { t: 'game', id: me.id, person: me.person, d: m.d }, me.id)
+      } else if (m.t === 'prog' && me) {
+        // Progres tantangan dikerjakan bareng: gabungkan lalu kirim ke semua
+        const merged = m.reset ? cleanProgress(m.p) : mergeProgress(progress.get(code), cleanProgress(m.p))
+        progress.set(code, merged)
+        broadcast(room, { t: 'prog', p: merged, reset: !!m.reset })
       } else if (m.t === 'typing' && me) {
         broadcast(room, { t: 'typing', id: me.id, on: !!m.on }, me.id)
       } else if (m.t === 'person' && me) {
@@ -162,6 +189,7 @@ export function attachRooms(httpServer) {
   const sweep = setInterval(() => {
     const cutoff = Date.now() - HISTORY_TTL_MS
     for (const [code, h] of history) if (h.touched < cutoff && !rooms.has(code)) history.delete(code)
+    for (const code of progress.keys()) if (!rooms.has(code) && !history.has(code)) progress.delete(code)
   }, 3600 * 1000)
 
   const stop = () => {

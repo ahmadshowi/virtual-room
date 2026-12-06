@@ -118,6 +118,9 @@ function handle(m) {
     store.set({ netStatus: 'online', peers, roomCode: m.room })
     avoidSamePerson(peers)
     loadHistory(m.room, m.history ?? [])
+    // Progres bersama: ambil yang ada di server, lalu kirim punya kita untuk digabung
+    if (m.progress) progressHandler?.(m.progress, false)
+    send({ t: 'prog', p: store.get().progress })
     lastSent = ''
     clearInterval(sendTimer)
     // Interval, bukan useFrame: tetap terkirim saat modal foto menghentikan render 3D
@@ -160,10 +163,35 @@ function handle(m) {
       chatUnread: st.chatOpen ? 0 : st.chatUnread + 1,
       bubble: { ...st.bubble, [m.id]: { text: m.text, n: (st.bubble[m.id]?.n ?? 0) + 1 } },
     }))
+  } else if (m.t === 'prog') {
+    progressHandler?.(m.p, !!m.reset)
+  } else if (m.t === 'game') {
+    for (const fn of gameListeners) fn(m.d, { id: m.id, person: m.person })
   } else if (m.t === 'typing') {
     store.set((st) => ({ typing: { ...st.typing, [m.id]: !!m.on } }))
   }
 }
+
+// ------------------------------------------------------------------ permainan & progres berdua
+const gameListeners = new Set()
+/** Dengarkan pesan permainan dari pasangan: fn(data, { id, person }). Mengembalikan fungsi berhenti. */
+export function onGame(fn) {
+  gameListeners.add(fn)
+  return () => gameListeners.delete(fn)
+}
+/** Kirim pesan permainan ke pasangan. false = tidak tersambung. */
+export const sendGame = (d) => send({ t: 'game', d })
+
+let progressHandler = null
+/** lib/challengeActions mendaftarkan cara menerapkan progres dari server */
+export function setProgressHandler(fn) {
+  progressHandler = fn
+}
+/** Kirim progres lokal (digabung di server); reset = mulai ulang untuk berdua */
+export const sendProgress = (p, reset = false) => send({ t: 'prog', p, reset })
+
+/** Pasangan sedang online di ruang ini? */
+export const partnerOnline = () => store.get().netStatus === 'online' && store.get().peers.length > 0
 
 // ------------------------------------------------------------------ riwayat & sudah dibaca
 const seenKey = () => `virtual-museum-chat-seen-${store.get().roomCode}`

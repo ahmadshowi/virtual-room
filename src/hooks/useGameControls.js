@@ -1,4 +1,5 @@
 import { useEffect } from 'react'
+import { quitDuo } from '../lib/duo'
 import { store, requestEmote } from '../store'
 import { interact } from '../lib/challengeActions'
 import { resetKeys, consumeMouse } from '../lib/input'
@@ -53,17 +54,18 @@ export function useGameControls(stageRef) {
 
       if (e.code === 'KeyE' && !s.booth) {
         if (s.openPhotoId) closePhoto(stageRef.current)
-        else if (s.settingsOpen || s.activeGame) return
+        else if (s.settingsOpen || s.activeGame || s.duo) return
         else if (s.nearbyThing) interact(s.nearbyThing)
         else if (!s.seated && s.nearbySeat) store.set({ seated: true })
         else if (s.nearbyPhotoId) openPhoto(s.nearbyPhotoId)
         else if (s.seated) store.set({ seated: false })
-      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && s.netStatus === 'online' && !s.chatOpen && !s.activeGame && !s.openPhotoId && !s.settingsOpen && !s.booth) {
+      } else if ((e.code === 'Enter' || e.code === 'NumpadEnter') && s.netStatus === 'online' && !s.chatOpen && !s.activeGame && !s.duo && !s.openPhotoId && !s.settingsOpen && !s.booth) {
         e.preventDefault()
         unlockPointer()
         store.set({ chatOpen: true, chatUnread: 0 })
       } else if (e.code === 'Escape') {
         if (s.chatOpen) store.set({ chatOpen: false })
+        else if (s.duo) quitDuo()
         else if (s.booth) store.set({ booth: false, boothPhoto: null })
         else if (s.activeGame) store.set({ activeGame: null })
         else if (s.progressOpen) store.set({ progressOpen: false })

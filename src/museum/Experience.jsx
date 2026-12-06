@@ -14,6 +14,7 @@ import BoothCapture from './BoothCapture'
 import ChallengeProps from './ChallengeProps'
 import AmbientParticles from './AmbientParticles'
 import ExtraProps from './ExtraProps'
+import CoopProps from './CoopProps'
 import RemotePlayers from '../components/multiplayer/RemotePlayers'
 import { SelfBubble } from '../components/multiplayer/ChatBubble'
 
@@ -65,6 +66,7 @@ export default function Experience() {
           <Gallery />
           <ChallengeProps />
           <ExtraProps />
+          <CoopProps />
         </Suspense>
       )}
     </Canvas>

@@ -384,6 +384,8 @@ export function useThingPrompt() {
     if (id === 'gramophone') return { action: music ? 'Jeda' : 'Putar', title: 'Gramofon' }
     if (id === 'tree') return { action: 'Baca', title: 'Pohon harapan' }
     if (id === 'table') return { action: 'Lihat', title: 'Meja kenangan' }
+    if (id === 'sync') return { action: 'Ajak main', title: challenges.sync.title }
+    if (id === 'easel') return { action: 'Ajak main', title: challenges.draw.title }
     if (id === 'chest') return allDone(progress) ? { action: progress.chestOpened ? 'Buka lagi' : 'Buka', title: 'Peti harta karun' } : { action: 'Terkunci', title: 'Lihat tantangan' }
     return null
   }, [id, progress, music])

@@ -62,6 +62,43 @@ export const challenges = {
   },
 
   /**
+   * PERMAINAN BERDUA (butuh pasangan online — lihat README bagian 1b)
+   *
+   * "Seberapa Sinkron?": kalian menjawab pertanyaan yang sama tanpa saling lihat, lalu jawaban
+   * dibuka bersamaan. Tidak ada jawaban benar — yang dihitung hanya sama atau beda.
+   */
+  sync: {
+    title: 'Seberapa Sinkron?',
+    hint: 'Booth berdua di galeri "Awal Cerita", dekat pintu.',
+    questions: [
+      { q: 'Kencan paling berkesan?', options: ['Nonton bioskop', 'Liburan ke pantai', 'Nongkrong malam', 'Naik bianglala'] },
+      { q: 'Siapa yang duluan suka?', options: ['Showi', 'Fasya', 'Barengan', 'Masih rahasia'] },
+      { q: 'Kalau lagi ngambek, obatnya…', options: ['Dibeliin makanan', 'Dipeluk', 'Didiemin dulu', 'Diajak jalan'] },
+      { q: 'Liburan impian berdua?', options: ['Pantai', 'Gunung', 'Kota besar', 'Rebahan di rumah'] },
+      { q: 'Yang paling sering bilang "terserah"?', options: ['Showi', 'Fasya', 'Dua-duanya', 'Nggak ada'] },
+      { q: 'Lima tahun lagi kita lagi…', options: ['Keliling dunia', 'Punya rumah sendiri', 'Masih pacaran lucu', 'Sibuk ngurus kucing'] },
+    ],
+    /** Pesan di akhir menurut persentase jawaban yang sama (min = batas bawah) */
+    results: [
+      { min: 85, title: 'Satu frekuensi', text: 'Ini sih udah kayak satu otak dibagi dua.' },
+      { min: 60, title: 'Hampir kompak', text: 'Banyak samanya, sisanya bahan obrolan pas makan nanti.' },
+      { min: 30, title: 'Seru-seru beda', text: 'Beda itu wajar. Yang penting tetap ketawa bareng.' },
+      { min: 0, title: 'Saling melengkapi', text: 'Katanya yang beda justru saling melengkapi. Katanya.' },
+    ],
+  },
+
+  /**
+   * "Tebak Gambar": satu menggambar di kanvas, satu menebak lewat kolom tebakan. Penggambar memilih
+   * satu dari tiga kata acak di bawah. Tebakan dianggap benar bila sama (huruf besar/kecil & tanda
+   * baca diabaikan). Isi dengan kenangan kalian supaya makin seru.
+   */
+  draw: {
+    title: 'Tebak Gambar',
+    hint: 'Kuda-kuda lukis di galeri "Sampai Hari Ini".',
+    words: ['bakso', 'bianglala', 'pantai', 'bioskop', 'kucing', 'martabak', 'gunung', 'hujan', 'kopi', 'motor', 'kue ulang tahun', 'toga', 'senja', 'es krim', 'balon', 'tenda'],
+  },
+
+  /**
    * Peti di tengah aula. Setelah semua tantangan selesai, peti minta kata rahasia
    * (huruf-huruf dari amplop). Lalu: montase foto → hitungan hari bersama → surat.
    */

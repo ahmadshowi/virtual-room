@@ -1,4 +1,4 @@
-import { walls, benches, plinths, planters, gameProps, extraProps, WALL_HEIGHT } from '../data/museumLayout.js'
+import { walls, benches, plinths, planters, gameProps, extraProps, coopProps, WALL_HEIGHT } from '../data/museumLayout.js'
 
 /**
  * Collision ringan tanpa physics engine:
@@ -32,6 +32,8 @@ export function buildColliders() {
   list.push({ ...boxFromCenter(tree.x, tree.z, tree.size, tree.size, 2.5), kind: 'furniture' })
   list.push({ ...boxFromCenter(table.x, table.z, table.w, table.d, 0.9), kind: 'furniture' })
   list.push({ ...boxFromCenter(rope.x, rope.z, rope.half * 2 + 0.1, rope.half * 2 + 0.1, 1.0), kind: 'furniture' })
+  for (const p of [coopProps.syncBooth, coopProps.easel]) list.push({ ...boxFromCenter(p.x, p.z, p.w, p.d, 1.8), kind: 'furniture' })
+  for (const v of coopProps.vases) list.push({ ...boxFromCenter(v.x, v.z, 0.45, 0.45, 1.2), kind: 'furniture' })
   return list
 }
 
