@@ -5,7 +5,7 @@ import { Text } from '@react-three/drei'
 import { coopProps } from '../data/museumLayout'
 import { exhibition } from '../data/exhibition'
 import { challenges } from '../data/challenges'
-import { radialTexture } from '../lib/geometry'
+import { radialTexture, emojiTexture } from '../lib/geometry'
 import { useStore } from '../store'
 import { FONT_DISPLAY, FONT_BODY } from '../components/gallery/galleryShared'
 
@@ -37,6 +37,9 @@ export default function PlayProps() {
       <MemoryTable shared={shared} />
       <CardsNook shared={shared} />
       <WhoPodium shared={shared} />
+      <Arcade shared={shared} />
+      <RpsTable shared={shared} />
+      <EmojiBoard shared={shared} />
     </group>
   )
 }
@@ -229,6 +232,133 @@ function WhoPodium({ shared }) {
       <mesh geometry={shared.box} material={shared.brass} scale={[0.04, 1.6, 0.04]} position={[-0.7, 0.8, -p.d / 2 - 0.15]} />
       <mesh geometry={shared.box} material={shared.brass} scale={[0.04, 1.6, 0.04]} position={[0.7, 0.8, -p.d / 2 - 0.15]} />
       <Sign title={challenges.who.title} sub="PILIH SATU NAMA · BUKA BARENG" z={-p.d / 2 - 0.12} y={1.82} color="#ffe6a8" outline="#5a3d8a" />
+    </group>
+  )
+}
+
+/** Bidang datar bergambar emoji berwarna */
+function Emoji({ text, size = 0.1, ...props }) {
+  const tex = emojiTexture(text)
+  return (
+    <mesh {...props} scale={[size * tex.userData.aspect, size, 1]}>
+      <planeGeometry args={[1, 1]} />
+      <meshBasicMaterial map={tex} transparent alphaTest={0.05} toneMapped={false} />
+    </mesh>
+  )
+}
+
+// ------------------------------------------------------------------ mesin arcade "Tangkap Hati"
+function Arcade({ shared }) {
+  const p = coopProps.arcade
+  const screen = useRef()
+  const hearts = useRef([])
+  const res = useMemo(() => {
+    const body = new THREE.MeshStandardMaterial({ color: '#c2416b', roughness: 0.35, metalness: 0.2 })
+    const scr = new THREE.MeshBasicMaterial({ color: '#3a1a4a', toneMapped: false })
+    const neon = new THREE.MeshBasicMaterial({ color: '#ff8fb8', toneMapped: false })
+    return { body, scr, neon }
+  }, [])
+  useEffect(() => () => Object.values(res).forEach((v) => v.dispose()), [res])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    hearts.current.forEach((h, i) => {
+      if (!h) return
+      const k = (t * 0.45 + i / 5) % 1
+      h.position.y = 0.3 - k * 0.55
+      h.position.x = Math.sin(i * 2.3) * 0.2
+    })
+    res.neon.color.setHSL(0.93 + Math.sin(t * 2) * 0.03, 1, 0.72)
+  })
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+      <mesh geometry={shared.box} material={res.body} scale={[0.8, 1.0, 0.7]} position-y={0.5} castShadow />
+      <mesh geometry={shared.box} material={res.body} scale={[0.8, 0.9, 0.5]} position={[0, 1.42, -0.1]} castShadow />
+      <mesh geometry={shared.box} material={res.body} scale={[0.86, 0.22, 0.6]} position={[0, 1.95, -0.05]} />
+      {/* layar */}
+      <group position={[0, 1.42, 0.155]} rotation-x={-0.12} ref={screen}>
+        <mesh geometry={shared.plane} material={res.scr} scale={[0.6, 0.68, 1]} />
+        {Array.from({ length: 5 }, (_, i) => (
+          <Emoji key={i} ref={(el) => (hearts.current[i] = el)} text={i === 3 ? '💔' : '💗'} size={0.08} position-z={0.005} />
+        ))}
+        <Emoji text="🧺" size={0.09} position={[0, -0.27, 0.005]} />
+      </group>
+      {/* panel kontrol */}
+      <mesh geometry={shared.box} material={shared.ink} scale={[0.78, 0.06, 0.3]} position={[0, 1.02, 0.28]} rotation-x={0.2} />
+      <mesh geometry={shared.cyl} material={shared.ink} scale={[0.015, 0.1, 0.015]} position={[-0.18, 1.1, 0.28]} />
+      <mesh geometry={shared.sphere} material={res.neon} scale={0.035} position={[-0.18, 1.16, 0.28]} />
+      {[0.08, 0.2].map((x) => (
+        <mesh key={x} geometry={shared.cyl} material={res.neon} scale={[0.035, 0.03, 0.035]} position={[x, 1.07, 0.29]} rotation-x={0.2} />
+      ))}
+      {/* papan neon atas */}
+      <Text font={FONT_DISPLAY} fontSize={0.1} color="#ffd6e6" anchorX="center" anchorY="middle" position={[0, 1.95, 0.255]} outlineWidth={0.004} outlineColor="#ff6fa0">
+        {challenges.catch.title}
+      </Text>
+      <mesh geometry={shared.plane} material={res.neon} scale={[0.82, 0.015, 1]} position={[0, 1.83, 0.256]} />
+    </group>
+  )
+}
+
+// ------------------------------------------------------------------ meja suit (taman)
+function RpsTable({ shared }) {
+  const p = coopProps.rpsTable
+  const hands = useRef([])
+  useFrame(({ clock }) => {
+    const t = clock.elapsedTime
+    hands.current.forEach((h, i) => h && (h.position.y = 1.05 + Math.abs(Math.sin(t * 3 + i * 0.4)) * 0.08))
+  })
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+      <mesh geometry={shared.cyl} material={shared.wood} scale={[0.5, 0.05, 0.5]} position-y={0.74} castShadow receiveShadow />
+      <mesh geometry={shared.cyl} material={shared.woodDark} scale={[0.06, 0.72, 0.06]} position-y={0.36} />
+      <mesh geometry={shared.cyl} material={shared.woodDark} scale={[0.3, 0.03, 0.3]} position-y={0.015} />
+      {['✊', '✋', '✌️'].map((e, i) => (
+        <Emoji key={i} ref={(el) => (hands.current[i] = el)} text={e} size={0.22} position={[(i - 1) * 0.28, 1.05, 0]} />
+      ))}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 0.85, 0, 0]}>
+          <mesh geometry={shared.cyl} material={shared.wood} scale={[0.2, 0.04, 0.2]} position-y={0.46} castShadow />
+          <mesh geometry={shared.cyl} material={shared.woodDark} scale={[0.035, 0.45, 0.035]} position-y={0.22} />
+        </group>
+      ))}
+      <Text font={FONT_DISPLAY} fontSize={0.13} color="#f3e6cf" anchorX="center" anchorY="middle" position={[0, 0.77, 0.52]} rotation-x={-Math.PI / 2}>
+        Suit!
+      </Text>
+    </group>
+  )
+}
+
+// ------------------------------------------------------------------ papan "Tebak Emoji" (taman)
+const BOARD_EMOJI = ['🍜🐔', '🚢🧊💔', '🦁👑', '🌧️🌈', '🎂🕯️🎉']
+function EmojiBoard({ shared }) {
+  const p = coopProps.emojiBoard
+  const mat = useRef()
+  const shown = useRef(0)
+  useFrame(({ clock }) => {
+    const i = Math.floor(clock.elapsedTime / 2.5) % BOARD_EMOJI.length
+    if (i === shown.current || !mat.current) return
+    shown.current = i
+    const tex = emojiTexture(BOARD_EMOJI[i])
+    mat.current.map = tex
+    mat.current.parent?.scale.set(0.32 * tex.userData.aspect, 0.32, 1)
+  })
+  return (
+    <group position={[p.x, 0, p.z]} rotation-y={p.rotY}>
+      {[-0.75, 0.75].map((x) => (
+        <mesh key={x} geometry={shared.box} material={shared.woodDark} scale={[0.08, 2.0, 0.08]} position={[x, 1.0, 0]} castShadow />
+      ))}
+      <mesh geometry={shared.box} material={shared.ink} scale={[1.5, 1.0, 0.06]} position={[0, 1.45, 0]} castShadow />
+      <mesh geometry={shared.box} material={shared.brass} scale={[1.56, 0.04, 0.08]} position={[0, 1.97, 0]} />
+      <mesh geometry={shared.box} material={shared.brass} scale={[1.56, 0.04, 0.08]} position={[0, 0.93, 0]} />
+      <Text font={FONT_BODY} fontSize={0.075} letterSpacing={0.2} color="#e9c98a" anchorX="center" anchorY="middle" position={[0, 1.82, 0.035]}>
+        {challenges.emoji.title.toUpperCase()}
+      </Text>
+      <mesh position={[0, 1.42, 0.035]} scale={[0.32 * emojiTexture(BOARD_EMOJI[0]).userData.aspect, 0.32, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial ref={mat} map={emojiTexture(BOARD_EMOJI[0])} transparent alphaTest={0.05} toneMapped={false} />
+      </mesh>
+      <Text font={FONT_DISPLAY} fontSize={0.1} color="#f3e6cf" anchorX="center" anchorY="middle" position={[0, 1.08, 0.035]}>
+        tebak cepat-cepatan
+      </Text>
     </group>
   )
 }

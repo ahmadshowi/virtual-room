@@ -23,9 +23,12 @@ export const GAME_TITLE = {
   who: challenges.who.title,
   memory: challenges.memory.title,
   cards: challenges.cards.title,
+  rps: challenges.rps.title,
+  emoji: challenges.emoji.title,
+  catch: challenges.catch.title,
 }
 /** Permainan yang juga bisa dimainkan sendiri bila pasangan belum online */
-const SOLO_OK = ['memory', 'cards']
+const SOLO_OK = ['memory', 'cards', 'emoji', 'catch']
 /** Permainan "jawab diam-diam, buka bersamaan" (mesinnya sama) */
 const SYNC_GAMES = ['sync', 'who']
 const me = () => store.get().settings.person
@@ -80,7 +83,18 @@ function start(game, host, solo = false) {
   store.set({ duoInvite: null, activeGame: null, progressOpen: false })
   if (SYNC_GAMES.includes(game)) store.set({ duo: { game, phase: 'play', i: 0, mine: {}, theirs: {} } })
   else if (game === 'draw') beginDrawRound(host)
-  else if (game === 'memory' || game === 'cards') {
+  else if (game === 'rps') store.set({ duo: { game, phase: 'play', round: 0, mine: {}, theirs: {} } })
+  else if (game === 'emoji') {
+    if (!host) return store.set({ duo: { game, phase: 'deal' } })
+    const order = shuffle(challenges.emoji.puzzles.map((_, k) => k)).slice(0, challenges.emoji.rounds)
+    if (!solo) sendGame({ g: 'emoji', a: 'deal', order })
+    store.set({ duo: { game, phase: 'play', order, i: 0, solved: {}, reveal: false, scores: { a: 0, b: 0 }, solo } })
+  } else if (game === 'catch') {
+    if (!host) return store.set({ duo: { game, phase: 'deal' } })
+    const seed = Math.floor(Math.random() * 2 ** 31)
+    if (!solo) sendGame({ g: 'catch', a: 'go', seed })
+    goCatch(seed, solo)
+  } else if (game === 'memory' || game === 'cards') {
     if (!host) return store.set({ duo: { game, phase: 'deal' } }) // menunggu kartu dikocok pasangan
     const order = game === 'memory' ? shuffle([...memPhotos(), ...memPhotos()].map((_, k) => k % memPhotos().length)) : shuffle(challenges.cards.deck.map((_, k) => k))
     if (!solo) sendGame({ g: game, a: 'deal', order, first: me() })
@@ -297,6 +311,154 @@ function applyFlip(i, by) {
   }, 1100)
 }
 
+// ------------------------------------------------------------------ Suit!
+export const RPS = [
+  { icon: '✊', name: 'Batu' },
+  { icon: '✋', name: 'Kertas' },
+  { icon: '✌️', name: 'Gunting' },
+]
+/** a mengalahkan b? (batu > gunting, kertas > batu, gunting > kertas) */
+const beats = (a, b) => (a === 0 && b === 2) || (a === 1 && b === 0) || (a === 2 && b === 1)
+
+/** Kemenangan tiap sisi dari ronde yang sudah dibuka */
+export function rpsTally(d) {
+  let me = 0
+  let them = 0
+  for (let r = 0; r <= d.round; r++) {
+    const a = d.mine[r]
+    const b = d.theirs[r]
+    if (a === undefined || b === undefined) continue
+    if (beats(a, b)) me++
+    else if (beats(b, a)) them++
+  }
+  return { me, them }
+}
+
+/** Hukuman untuk yang kalah — sama di kedua layar (dihitung dari semua pilihan) */
+export function rpsDare(d) {
+  let sum = 0
+  for (const v of [...Object.values(d.mine), ...Object.values(d.theirs)]) sum += v + 1
+  const dares = challenges.rps.dares
+  return dares[(sum * 7 + d.round) % dares.length]
+}
+
+export function rpsPick(k) {
+  const d = store.get().duo
+  if (d?.game !== 'rps' || d.phase !== 'play' || d.mine[d.round] !== undefined) return
+  playUiClick()
+  sendGame({ g: 'rps', r: d.round, pick: k })
+  setDuo({ mine: { ...d.mine, [d.round]: k } })
+  rpsMaybeReveal()
+}
+
+let rpsTimer = 0
+function rpsMaybeReveal() {
+  const d = store.get().duo
+  if (d?.game !== 'rps' || d.mine[d.round] === undefined || d.theirs[d.round] === undefined) return
+  const a = d.mine[d.round]
+  const b = d.theirs[d.round]
+  if (beats(a, b)) playChime([659.25, 987.77])
+  else if (!beats(b, a)) playUiClick()
+  clearTimeout(rpsTimer)
+  rpsTimer = setTimeout(() => {
+    const cur = store.get().duo
+    if (cur?.game !== 'rps') return
+    const t = rpsTally(cur)
+    const need = challenges.rps.winsNeeded
+    if (t.me >= need || t.them >= need) {
+      setDuo({ phase: 'done' })
+      if (t.me >= need) playChime([523.25, 659.25, 783.99, 1046.5])
+    } else setDuo({ round: cur.round + 1 })
+  }, 2000)
+}
+
+// ------------------------------------------------------------------ Tebak Emoji
+export const emojiPuzzle = (d) => challenges.emoji.puzzles[d.order[d.i]]
+
+/** Tebakan benar? → poin & lanjut. false = salah (UI bergetar) */
+export function emojiGuess(text) {
+  const d = store.get().duo
+  if (d?.game !== 'emoji' || d.phase !== 'play' || d.reveal) return false
+  const ok = emojiPuzzle(d).a.some((ans) => norm(ans) === norm(text))
+  if (!ok) return false
+  if (!d.solo) sendGame({ g: 'emoji', a: 'solve', i: d.i })
+  markSolve(me())
+  return true
+}
+
+function markSolve(by) {
+  const d = store.get().duo
+  if (d.solved[by]) return
+  // Yang menebak hampir bersamaan (sebelum kabar sampai) sama-sama dapat poin
+  setDuo({ solved: { ...d.solved, [by]: true }, scores: { ...d.scores, [by]: (d.scores[by] ?? 0) + 1 }, reveal: true })
+  playChime(by === me() ? [659.25, 830.61, 987.77] : [523.25, 440])
+  scheduleNext(d.i)
+}
+
+export function emojiSkip() {
+  const d = store.get().duo
+  if (d?.game !== 'emoji' || d.phase !== 'play' || d.reveal) return
+  if (!d.solo) sendGame({ g: 'emoji', a: 'skip', i: d.i })
+  revealEmoji()
+}
+function revealEmoji() {
+  const d = store.get().duo
+  if (d.reveal) return
+  setDuo({ reveal: true })
+  scheduleNext(d.i)
+}
+
+let emojiTimer = 0
+function scheduleNext(i) {
+  clearTimeout(emojiTimer)
+  emojiTimer = setTimeout(() => {
+    const cur = store.get().duo
+    if (cur?.game !== 'emoji' || cur.i !== i) return
+    if (i + 1 >= cur.order.length) {
+      setDuo({ phase: 'done' })
+      playChime([523.25, 659.25, 783.99, 1046.5])
+    } else setDuo({ i: i + 1, solved: {}, reveal: false })
+  }, 2400)
+}
+
+// ------------------------------------------------------------------ Tangkap Hati
+const CATCH_BEST = 'virtual-museum-catch-best'
+export const catchBest = () => Number(localStorage.getItem(CATCH_BEST)) || 0
+
+function goCatch(seed, solo) {
+  store.set({ duo: { game: 'catch', phase: 'play', seed, startAt: performance.now() + 3000, my: 0, their: solo ? null : 0, myDone: false, theirDone: false, solo, run: (store.get().duo?.run ?? 0) + 1 } })
+}
+
+let lastScoreSent = 0
+/** Dipanggil komponen permainan: skor berjalan, done = waktu habis */
+export function catchScore(s, done) {
+  const d = store.get().duo
+  if (d?.game !== 'catch' || d.phase !== 'play') return
+  if (d.my === s && d.myDone === done) return
+  setDuo({ my: s, myDone: done })
+  const now = performance.now()
+  if (!d.solo && (done || now - lastScoreSent > 400)) {
+    lastScoreSent = now
+    sendGame({ g: 'catch', a: 'score', s, done })
+  }
+  if (done) catchMaybeDone()
+}
+
+function catchMaybeDone() {
+  const d = store.get().duo
+  if (!d.myDone || (!d.solo && !d.theirDone)) return
+  if (d.solo && d.my > catchBest()) {
+    try {
+      localStorage.setItem(CATCH_BEST, String(d.my))
+    } catch {
+      /* abaikan */
+    }
+    setDuo({ newBest: true })
+  }
+  setDuo({ phase: 'done' })
+  playChime([523.25, 659.25, 783.99, 1046.5])
+}
+
 // ------------------------------------------------------------------ Kartu Cerita
 export function cardsNext() {
   const d = store.get().duo
@@ -379,6 +541,28 @@ onGame((d, from) => {
       finishDraw(d.a === 'win' ? 'won' : 'revealed', d.answer.slice(0, 40))
     } else if (d.a === 'swap') {
       beginDrawRound(!cur.drawer)
+    }
+  } else if (d.g === 'rps') {
+    const cur = st.duo
+    if (cur?.game !== 'rps' || cur.phase !== 'play' || !valid(d.r, 0, 99) || !valid(d.pick, 0, 2) || d.r !== cur.round) return
+    setDuo({ theirs: { ...cur.theirs, [d.r]: d.pick } })
+    rpsMaybeReveal()
+  } else if (d.g === 'emoji') {
+    const cur = st.duo
+    if (cur?.game !== 'emoji' || cur.solo) return
+    if (d.a === 'deal' && cur.phase === 'deal') {
+      const n = challenges.emoji.puzzles.length
+      if (!Array.isArray(d.order) || !d.order.length || d.order.length > n || !d.order.every((v) => valid(v, 0, n - 1))) return
+      store.set({ duo: { game: 'emoji', phase: 'play', order: d.order, i: 0, solved: {}, reveal: false, scores: { a: 0, b: 0 }, solo: false } })
+    } else if (d.a === 'solve' && cur.phase === 'play' && d.i === cur.i) markSolve(from.person)
+    else if (d.a === 'skip' && cur.phase === 'play' && d.i === cur.i) revealEmoji()
+  } else if (d.g === 'catch') {
+    const cur = st.duo
+    if (cur?.game !== 'catch' || cur.solo) return
+    if (d.a === 'go' && cur.phase === 'deal' && valid(d.seed, 0, 2 ** 31)) goCatch(d.seed, false)
+    else if (d.a === 'score' && valid(d.s, -999, 99999)) {
+      setDuo({ their: d.s, theirDone: !!d.done })
+      if (d.done) catchMaybeDone()
     }
   } else if (d.g === 'memory' || d.g === 'cards') {
     const cur = st.duo

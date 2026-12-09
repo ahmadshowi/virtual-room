@@ -1,6 +1,6 @@
 import { store } from '../store'
 import { personById } from '../data/exhibition'
-import { HALL } from '../data/museumLayout'
+import { HALL, GARDEN } from '../data/museumLayout'
 import { playerState } from './playerState'
 import { setLanternHandler, sendLantern } from './net'
 import { toast } from './challengeActions'
@@ -74,7 +74,7 @@ export function releaseLantern(raw) {
     text,
     ts: Date.now(),
     x: clamp(p.x + Math.cos(a) * 0.35 + playerState.viewDir.x * ahead, HALL.minX + 0.8, HALL.maxX - 0.8),
-    z: clamp(p.z + Math.sin(a) * 0.35 + playerState.viewDir.z * ahead, HALL.minZ + 0.8, HALL.maxZ - 0.8),
+    z: clamp(p.z + Math.sin(a) * 0.35 + playerState.viewDir.z * ahead, GARDEN.minZ + 0.8, HALL.maxZ - 0.8),
     h: 3.55 + Math.random() * 0.6, // di atas jangkauan kamera orang ketiga
   }
   merge([l], true)

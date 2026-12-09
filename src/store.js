@@ -107,6 +107,7 @@ export const store = createStore({
   /** Lampion harapan (lib/lanterns.js): [{ id, person, name, text, ts, x, z, h }] & panelnya */
   lanterns: [],
   lanternOpen: false,
+  fountainToss: 0,
 })
 
 export function useStore(selector) {

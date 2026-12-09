@@ -16,6 +16,7 @@ import AmbientParticles from './AmbientParticles'
 import ExtraProps from './ExtraProps'
 import CoopProps from './CoopProps'
 import PlayProps from './PlayProps'
+import Garden from './Garden'
 import Lanterns from './Lanterns'
 import Celebration from './Celebration'
 import RemotePlayers from '../components/multiplayer/RemotePlayers'
@@ -76,6 +77,7 @@ export default function Experience() {
           <ExtraProps />
           <CoopProps />
           <PlayProps />
+          <Garden />
           <Lanterns />
           {chestOpened && <Celebration />}
         </Suspense>

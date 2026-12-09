@@ -1,4 +1,4 @@
-import { walls, benches, plinths, planters, gameProps, extraProps, coopProps, WALL_HEIGHT } from '../data/museumLayout.js'
+import { walls, benches, plinths, planters, gameProps, extraProps, coopProps, gardenWalls, gardenProps, WALL_HEIGHT } from '../data/museumLayout.js'
 
 /**
  * Collision ringan tanpa physics engine:
@@ -32,11 +32,19 @@ export function buildColliders() {
   list.push({ ...boxFromCenter(tree.x, tree.z, tree.size, tree.size, 2.5), kind: 'furniture' })
   list.push({ ...boxFromCenter(table.x, table.z, table.w, table.d, 0.9), kind: 'furniture' })
   list.push({ ...boxFromCenter(rope.x, rope.z, rope.half * 2 + 0.1, rope.half * 2 + 0.1, 1.0), kind: 'furniture' })
-  for (const p of [coopProps.memoryTable, coopProps.cardsNook, coopProps.whoPodium]) {
+  for (const p of [coopProps.memoryTable, coopProps.cardsNook, coopProps.whoPodium, coopProps.arcade, coopProps.rpsTable, coopProps.emojiBoard]) {
     const side = Math.abs(Math.sin(p.rotY)) > 0.5 // diputar 90°: lebar jadi sepanjang Z
     list.push({ ...boxFromCenter(p.x, p.z, side ? p.d + 0.3 : p.w, side ? p.w : p.d + 0.3, 1.2), kind: 'furniture' })
   }
   for (const p of [coopProps.syncBooth, coopProps.easel]) list.push({ ...boxFromCenter(p.x, p.z, p.w, p.d, 1.8), kind: 'furniture' })
+  // Taman Bintang: pagar tanaman, air mancur, ayunan, pohon, lampu taman
+  for (const w of gardenWalls) list.push({ ...boxFromCenter(w.x, w.z, w.w, w.d, w.height), kind: 'wall' })
+  const f = gardenProps.fountain
+  list.push({ ...boxFromCenter(f.x, f.z, f.r * 1.75, f.r * 1.75, 1.2), kind: 'furniture' })
+  const sw = gardenProps.swing
+  list.push({ ...boxFromCenter(sw.x, sw.z, sw.w, sw.d, 2.4), kind: 'furniture' })
+  for (const t of gardenProps.trees) list.push({ ...boxFromCenter(t.x, t.z, 0.5, 0.5, 3.5), kind: 'furniture' })
+  for (const l of gardenProps.lamps) list.push({ ...boxFromCenter(l.x, l.z, 0.25, 0.25, 3), kind: 'furniture' })
   for (const v of coopProps.vases) list.push({ ...boxFromCenter(v.x, v.z, 0.45, 0.45, 1.2), kind: 'furniture' })
   return list
 }

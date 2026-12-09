@@ -389,6 +389,10 @@ export function useThingPrompt() {
     if (id === 'easel') return { action: 'Ajak main', title: challenges.draw.title }
     if (id === 'who') return { action: 'Ajak main', title: challenges.who.title }
     if (id === 'memory') return { action: partner ? 'Ajak main' : 'Main', title: challenges.memory.title }
+    if (id === 'fountain') return { action: 'Lempar koin', title: 'Air mancur harapan' }
+    if (id === 'rps') return { action: 'Ajak suit', title: challenges.rps.title }
+    if (id === 'emoji') return { action: partner ? 'Ajak adu cepat' : 'Main', title: challenges.emoji.title }
+    if (id === 'catch') return { action: partner ? 'Ajak tanding' : 'Main', title: challenges.catch.title }
     if (id === 'cards') return { action: partner ? 'Ajak main' : 'Ambil kartu', title: challenges.cards.title }
     if (id === 'chest') return allDone(progress) ? { action: progress.chestOpened ? 'Buka lagi' : 'Buka', title: 'Peti harta karun' } : { action: 'Terkunci', title: 'Lihat tantangan' }
     return null

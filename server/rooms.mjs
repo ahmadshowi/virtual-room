@@ -36,7 +36,8 @@ function cleanState(s) {
   if (!s.slice(0, 4).every(Number.isFinite)) return null
   const lim = (v, m) => Math.max(-m, Math.min(m, v))
   const emote = typeof s[5] === 'string' && /^[A-Za-z]{1,16}$/.test(s[5]) ? s[5] : null
-  return [lim(s[0], 18), lim(s[1], 12), lim(s[2], 1000), Math.max(0, lim(s[3], 6)), s[4] ? 1 : 0, emote]
+  // z: museum -12..12 + Taman Bintang di utara (sampai -24)
+  return [lim(s[0], 18), Math.max(-24.5, Math.min(12, s[1])), lim(s[2], 1000), Math.max(0, lim(s[3], 6)), s[4] ? 1 : 0, emote]
 }
 
 /** Lampion harapan: { id, person, name, text, ts, x, z, h } */
@@ -47,7 +48,7 @@ function cleanLantern(l, me) {
   const lim = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
   const ts = Number.isFinite(l.ts) && l.ts > 1.6e12 && l.ts <= Date.now() + 60000 ? l.ts : Date.now()
   const person = PEOPLE.includes(l.person) ? l.person : me.person
-  return { id: l.id, person, name: l.name ? cleanName(l.name) : me.name, text, ts, x: lim(l.x, -17.4, 17.4), z: lim(l.z, -11.4, 11.4), h: lim(l.h, 3.2, 4.2) }
+  return { id: l.id, person, name: l.name ? cleanName(l.name) : me.name, text, ts, x: lim(l.x, -17.4, 17.4), z: lim(l.z, -23.4, 11.4), h: lim(l.h, 3.2, 4.2) }
 }
 
 const BOOL_KEYS = ['quiz', 'puzzle', 'timeline', 'chestOpened']

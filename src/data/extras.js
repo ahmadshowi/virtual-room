@@ -19,6 +19,18 @@ export const extras = {
     photoIds: ['senja-di-lembah', 'medan-warna-merah', 'cakrawala-laut', 'pantai-senja', 'kabut-pagi', 'orbit-emas'],
   },
 
+  /** Air mancur di Taman Bintang: lempar koin (E) → satu "ramalan" acak */
+  fortunes: [
+    'Minggu ini kalian bakal ketawa bareng sampai sakit perut.',
+    'Ada kejutan kecil yang menunggu. Mungkin martabak.',
+    'Tahun ini kalian jalan-jalan ke tempat yang belum pernah didatangi.',
+    'Doa yang kalian ucapkan diam-diam, pelan-pelan dikabulkan.',
+    'Pertengkaran berikutnya selesai lebih cepat dari biasanya.',
+    'Seseorang akan bilang "aku kangen" duluan malam ini.',
+    'Rezeki lancar, jajan aman.',
+    'Kalian akan menemukan lagu baru yang jadi "lagu kita".',
+  ],
+
   /** Tulisan papan neon di atas gramofon (kosongkan untuk memakai nama berdua) */
   neonText: '',
 }

@@ -1,10 +1,10 @@
 import { store, updateSettings } from '../store'
 import { challenges } from '../data/challenges'
-import { gameProps, extraProps, coopProps } from '../data/museumLayout'
+import { gameProps, extraProps, coopProps, gardenProps } from '../data/museumLayout'
 import { extras } from '../data/extras'
 import { exhibition } from '../data/exhibition'
 import { saveProgress, allDone, envelopesDone, emptyProgress } from './progress'
-import { playUiClick } from './audio'
+import { playUiClick, playChime } from './audio'
 import { sendProgress, setProgressHandler } from './net'
 
 /**
@@ -25,6 +25,10 @@ export const interactables = [
   { id: 'memory', kind: 'memory', x: coopProps.memoryTable.x, z: coopProps.memoryTable.z, reach: 1.8 },
   { id: 'cards', kind: 'cards', x: coopProps.cardsNook.x, z: coopProps.cardsNook.z, reach: 2.0 },
   { id: 'who', kind: 'who', x: coopProps.whoPodium.x, z: coopProps.whoPodium.z, reach: 1.8 },
+  { id: 'catch', kind: 'catch', x: coopProps.arcade.x, z: coopProps.arcade.z, reach: 1.7 },
+  { id: 'rps', kind: 'rps', x: coopProps.rpsTable.x, z: coopProps.rpsTable.z, reach: 1.8 },
+  { id: 'emoji', kind: 'emoji', x: coopProps.emojiBoard.x, z: coopProps.emojiBoard.z, reach: 1.9 },
+  { id: 'fountain', kind: 'fountain', x: gardenProps.fountain.x, z: gardenProps.fountain.z, reach: 2.9 },
 ]
 export const interactableById = Object.fromEntries(interactables.map((i) => [i.id, i]))
 
@@ -95,6 +99,7 @@ export function setDuoHandler(fn) {
 }
 
 let wishIndex = 0
+let fortuneIndex = Math.floor(Math.random() * 8)
 let lastTablePhoto = null
 
 /** Aksi saat pemain menekan E / mengetuk tombol di dekat objek */
@@ -121,6 +126,14 @@ export function interact(id) {
     const m = exhibition.music
     if (!settings.sound) toast('Gramofon', 'Suara sedang mati — nyalakan lewat tombol speaker di kanan atas.')
     else toast(music ? 'Sedang diputar' : 'Musik dijeda', music ? `♪ ${m?.title ?? ''}${m?.artist ? ` — ${m.artist}` : ''}` : 'Tekan lagi untuk memutar.')
+  } else if (item.kind === 'fountain') {
+    store.set({ fountainToss: Date.now() })
+    const f = extras.fortunes
+    const text = f[fortuneIndex++ % f.length]
+    setTimeout(() => {
+      playChime([783.99, 1174.66])
+      toast('Koin harapan', text)
+    }, 900)
   } else if (item.kind === 'tree') {
     const wish = extras.wishes[wishIndex++ % extras.wishes.length]
     toast('Pohon harapan', wish)
@@ -131,7 +144,7 @@ export function interact(id) {
     lastTablePhoto = id
     document.exitPointerLock?.()
     store.set({ openPhotoId: id })
-  } else if (['sync', 'draw', 'memory', 'cards', 'who'].includes(item.kind)) {
+  } else if (['sync', 'draw', 'memory', 'cards', 'who', 'catch', 'rps', 'emoji'].includes(item.kind)) {
     duoHandler?.(item.kind)
   } else if (item.kind === 'chest') {
     document.exitPointerLock?.()

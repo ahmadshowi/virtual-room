@@ -27,7 +27,17 @@ import {
   memBest,
   cardsNext,
   replayDuo,
+  RPS,
+  rpsPick,
+  rpsTally,
+  rpsDare,
+  emojiPuzzle,
+  emojiGuess,
+  emojiSkip,
+  catchScore,
+  catchBest,
 } from '../../lib/duo'
+import CatchCanvas from './CatchCanvas'
 import { photos } from '../../data/photos'
 import { IconClose } from '../ui/icons'
 
@@ -41,7 +51,7 @@ export default function DuoGames() {
   )
 }
 
-const GAME_ICON = { sync: '💞', draw: '🎨', who: '🙋', memory: '🃏', cards: '💬' }
+const GAME_ICON = { sync: '💞', draw: '🎨', who: '🙋', memory: '🃏', cards: '💬', rps: '✌️', emoji: '🤔', catch: '💗' }
 const photoById = Object.fromEntries(photos.map((p) => [p.id, p]))
 
 // ------------------------------------------------------------------ undangan masuk
@@ -91,6 +101,12 @@ function DuoModal() {
           <MemoryGame duo={duo} />
         ) : duo.game === 'cards' ? (
           <CardsGame duo={duo} />
+        ) : duo.game === 'rps' ? (
+          <RpsGame duo={duo} />
+        ) : duo.game === 'emoji' ? (
+          <EmojiGame duo={duo} />
+        ) : duo.game === 'catch' ? (
+          <CatchGame duo={duo} />
         ) : (
           <DrawGame duo={duo} />
         )}
@@ -577,6 +593,220 @@ function CardsGame({ duo }) {
           Selesai
         </button>
       </div>
+    </div>
+  )
+}
+
+function usePartnerName() {
+  const me = useStore((s) => s.settings.person)
+  const peerName = useStore((s) => s.peers[0]?.name)
+  return { me, myName: personById(me).name, theirName: peerName ?? partnerOf(me).name }
+}
+
+// ------------------------------------------------------------------ Suit!
+function RpsGame({ duo }) {
+  const { myName, theirName } = usePartnerName()
+  const t = rpsTally(duo)
+  const need = challenges.rps.winsNeeded
+
+  if (duo.phase === 'done') {
+    const won = t.me > t.them
+    return (
+      <div className="rps-done">
+        <p className="game-card__eyebrow mono">{challenges.rps.title} · hasil</p>
+        <h2 className="game-card__title">{won ? 'Kamu menang! 🎉' : `${theirName} menang!`}</h2>
+        <p className="rps__tally mono">
+          {myName} {t.me} — {t.them} {theirName}
+        </p>
+        <div className="dare-card">
+          <span className="dare-card__label mono">Hukuman untuk {won ? theirName : 'kamu'}</span>
+          <p className="dare-card__text">{rpsDare(duo)}</p>
+        </div>
+        <div className="duo-actions">
+          <button className="btn btn--primary" onClick={() => inviteDuo('rps')}>
+            Suit lagi
+          </button>
+          <button className="btn btn--ghost" onClick={quitDuo}>
+            Selesai
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const mine = duo.mine[duo.round]
+  const theirs = duo.theirs[duo.round]
+  const revealed = mine !== undefined && theirs !== undefined
+  const result = !revealed ? null : mine === theirs ? 'Seri!' : (mine + 3 - theirs) % 3 === 1 ? 'Kamu menang ronde ini' : `${theirName} menang ronde ini`
+  return (
+    <div className="rps">
+      <p className="game-card__eyebrow mono">
+        {challenges.rps.title} · ronde {duo.round + 1} · pertama menang {need}
+      </p>
+      <div className="rps__score">
+        <div className="rps__side">
+          <span className="rps__name mono">{myName}</span>
+          <span className="rps__pips">{Array.from({ length: need }, (_, k) => <i key={k} className={k < t.me ? 'is-on' : ''} />)}</span>
+        </div>
+        <div className="rps__arena" key={`r${duo.round}`}>
+          <span className={`rps__hand rps__hand--me ${revealed ? 'is-shown' : mine !== undefined ? 'is-ready' : ''}`}>{revealed ? RPS[mine].icon : '✊'}</span>
+          <span className="rps__vs mono">vs</span>
+          <span className={`rps__hand rps__hand--them ${revealed ? 'is-shown' : theirs !== undefined ? 'is-ready' : ''}`}>{revealed ? RPS[theirs].icon : '✊'}</span>
+        </div>
+        <div className="rps__side rps__side--them">
+          <span className="rps__name mono">{theirName}</span>
+          <span className="rps__pips">{Array.from({ length: need }, (_, k) => <i key={k} className={k < t.them ? 'is-on' : ''} />)}</span>
+        </div>
+      </div>
+      <p className="rps__status" aria-live="polite">
+        {result ?? (mine !== undefined ? `Menunggu ${theirName}…` : theirs !== undefined ? `${theirName} sudah siap. Pilih!` : 'Pilih tanganmu. Dibuka bersamaan.')}
+      </p>
+      <div className="rps__picks">
+        {RPS.map((r, k) => (
+          <button key={k} className={`rps__pick ${mine === k ? 'is-mine' : ''}`} onClick={() => rpsPick(k)} disabled={mine !== undefined}>
+            <span className="rps__icon">{r.icon}</span>
+            <span className="rps__label mono">{r.name}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Tebak Emoji
+function EmojiGame({ duo }) {
+  const { me, theirName } = usePartnerName()
+  const [text, setText] = useState('')
+  const [shake, setShake] = useState(0)
+  const inputRef = useRef(null)
+  useEffect(() => {
+    setText('')
+    inputRef.current?.focus()
+  }, [duo.i])
+
+  const score = (p) => duo.scores[p] ?? 0
+  const other = partnerOf(me).id
+
+  if (duo.phase === 'done') {
+    const a = score(me)
+    const b = score(other)
+    return (
+      <div className="emoji-done">
+        <p className="game-card__eyebrow mono">{challenges.emoji.title} · hasil</p>
+        <h2 className="game-card__title">{duo.solo ? `${a} dari ${duo.order.length} benar` : a === b ? 'Seri! Sama-sama jago' : a > b ? 'Kamu paling cepat! ⚡' : `${theirName} paling cepat! ⚡`}</h2>
+        {!duo.solo && (
+          <div className="mem-score">
+            <div className="mem-score__cell mem-score__cell--a">
+              <span className="mem-score__num">{a}</span>
+              <span className="mem-score__name mono">Kamu</span>
+            </div>
+            <div className="mem-score__cell mem-score__cell--b">
+              <span className="mem-score__num">{b}</span>
+              <span className="mem-score__name mono">{theirName}</span>
+            </div>
+          </div>
+        )}
+        <div className="duo-actions">
+          <button className="btn btn--primary" onClick={() => replayDuo('emoji')}>
+            Main lagi
+          </button>
+          <button className="btn btn--ghost" onClick={quitDuo}>
+            Selesai
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const pz = emojiPuzzle(duo)
+  const whoSolved = Object.keys(duo.solved)
+  const submit = (e) => {
+    e.preventDefault()
+    if (!text.trim()) return
+    if (!emojiGuess(text)) {
+      setShake((n) => n + 1)
+      setText('')
+    }
+  }
+  return (
+    <div className="emoji-game">
+      <p className="game-card__eyebrow mono">
+        {challenges.emoji.title} · {duo.i + 1}/{duo.order.length}
+        {!duo.solo && ` · kamu ${score(me)} · ${theirName} ${score(other)}`}
+      </p>
+      <div className="emoji-game__stage" key={`s${duo.i}`}>
+        <span className="emoji-game__cat mono">{pz.cat}</span>
+        <p className="emoji-game__emoji">{pz.e}</p>
+        {duo.reveal && (
+          <p className="emoji-game__answer">
+            {pz.a[0]}
+            <small className="mono">
+              {whoSolved.length === 0 ? 'nggak ada yang nebak' : whoSolved.length === 2 ? 'kalian berdua benar!' : whoSolved[0] === me ? 'kamu benar!' : `${theirName} duluan!`}
+            </small>
+          </p>
+        )}
+      </div>
+      <form className={`emoji-game__form ${shake ? 'is-shake' : ''}`} key={`f${shake}`} onSubmit={submit}>
+        <input ref={inputRef} value={text} onChange={(e) => setText(e.target.value.slice(0, 40))} placeholder="Tebakanmu…" disabled={duo.reveal} autoFocus />
+        <button className="btn btn--primary" type="submit" disabled={duo.reveal || !text.trim()}>
+          Tebak
+        </button>
+        <button className="btn btn--ghost" type="button" onClick={emojiSkip} disabled={duo.reveal}>
+          Nyerah
+        </button>
+      </form>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Tangkap Hati
+function CatchGame({ duo }) {
+  const { theirName } = usePartnerName()
+  if (duo.phase === 'done') {
+    const best = catchBest()
+    const win = duo.my > (duo.their ?? 0)
+    const tie = duo.my === duo.their
+    return (
+      <div className="catch-done">
+        <p className="game-card__eyebrow mono">{challenges.catch.title} · hasil</p>
+        <h2 className="game-card__title">
+          {duo.solo ? (duo.newBest ? 'Rekor baru! 🏆' : 'Waktu habis!') : tie ? 'Seri!' : win ? 'Kamu menang! 🏆' : `${theirName} menang!`}
+        </h2>
+        {duo.solo ? (
+          <p className="game-card__note">
+            Skormu <b>{duo.my}</b> · rekor {Math.max(best, duo.my)}
+          </p>
+        ) : (
+          <div className="mem-score">
+            <div className="mem-score__cell mem-score__cell--a">
+              <span className="mem-score__num">{duo.my}</span>
+              <span className="mem-score__name mono">Kamu</span>
+            </div>
+            <div className="mem-score__cell mem-score__cell--b">
+              <span className="mem-score__num">{duo.their}</span>
+              <span className="mem-score__name mono">{theirName}</span>
+            </div>
+          </div>
+        )}
+        <div className="duo-actions">
+          <button className="btn btn--primary" onClick={() => replayDuo('catch')}>
+            Main lagi
+          </button>
+          <button className="btn btn--ghost" onClick={quitDuo}>
+            Selesai
+          </button>
+        </div>
+      </div>
+    )
+  }
+  return (
+    <div className="catch">
+      <p className="game-card__eyebrow mono">
+        {challenges.catch.title} · skormu {duo.my}
+        {!duo.solo && ` · ${theirName} ${duo.their ?? 0}${duo.theirDone ? ' (selesai)' : ''}`}
+      </p>
+      <CatchCanvas key={duo.run} seed={duo.seed} startAt={duo.startAt} seconds={challenges.catch.seconds} onScore={catchScore} />
+      <p className="catch__help">{duo.myDone ? `Menunggu ${theirName} selesai…` : 'Geser jari / mouse, atau ← → untuk menggerakkan keranjang. Hindari 💔'}</p>
     </div>
   )
 }

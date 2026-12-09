@@ -25,6 +25,7 @@ export const exhibition = {
     west: 'Awal Cerita',
     hall: 'Ruang Tengah',
     east: 'Sampai Hari Ini',
+    garden: 'Taman Bintang',
   },
 
   /**

@@ -169,6 +169,71 @@ export const challenges = {
   },
 
   /**
+   * "Suit!": batu-gunting-kertas, pertama menang 3 ronde. Yang kalah dapat satu hukuman manis.
+   */
+  rps: {
+    title: 'Suit!',
+    hint: 'Meja suit di pojok galeri "Awal Cerita".',
+    winsNeeded: 3,
+    dares: [
+      'Kirim voice note bilang "aku sayang kamu" dengan suara paling imut.',
+      'Traktir minuman favorit pasangan minggu ini.',
+      'Kirim 3 hal yang kamu suka dari pasanganmu lewat chat. Sekarang.',
+      'Ganti foto profil jadi foto berdua selama sehari.',
+      'Nyanyiin satu lagu kesukaan pasangan (boleh lewat telepon).',
+      'Pijitin pasangan 10 menit pas ketemu nanti.',
+      'Tulis surat cinta 3 kalimat di catatan HP, kirim fotonya.',
+      'Turutin satu permintaan kecil pasangan hari ini.',
+      'Kirim foto jelek kamu yang paling memalukan.',
+      'Panggil pasangan "sayangku" di setiap chat sampai besok.',
+    ],
+  },
+
+  /**
+   * "Tebak Emoji": adu cepat menebak kata/judul dari emoji. Jawaban boleh lebih dari satu;
+   * huruf besar/kecil & tanda baca diabaikan. `cat` = petunjuk kategori.
+   */
+  emoji: {
+    title: 'Tebak Emoji',
+    hint: 'Papan emoji di pojok galeri "Sampai Hari Ini".',
+    rounds: 10,
+    puzzles: [
+      { e: '🍜🐔', cat: 'Makanan', a: ['mie ayam', 'mi ayam'] },
+      { e: '☕🥛', cat: 'Minuman', a: ['kopi susu'] },
+      { e: '🌙🍯', cat: 'Kata', a: ['bulan madu', 'honeymoon'] },
+      { e: '🎂🕯️🎉', cat: 'Acara', a: ['ulang tahun', 'ultah', 'birthday'] },
+      { e: '🎬🍿', cat: 'Kegiatan', a: ['nonton', 'nonton film', 'bioskop'] },
+      { e: '🐊😏', cat: 'Julukan', a: ['buaya darat', 'buaya'] },
+      { e: '❄️👸', cat: 'Film', a: ['frozen', 'elsa'] },
+      { e: '🚢🧊💔', cat: 'Film', a: ['titanic'] },
+      { e: '🧙‍♂️⚡👓', cat: 'Film', a: ['harry potter'] },
+      { e: '🕷️🧑', cat: 'Film', a: ['spiderman', 'spider man'] },
+      { e: '🦁👑', cat: 'Film', a: ['lion king', 'the lion king', 'raja hutan'] },
+      { e: '🦖🏝️', cat: 'Film', a: ['jurassic park', 'jurassic world'] },
+      { e: '👀❤️', cat: 'Kata', a: ['jatuh cinta', 'cinta pandangan pertama', 'naksir'] },
+      { e: '💔🎵', cat: 'Kata', a: ['lagu galau', 'patah hati', 'galau'] },
+      { e: '🍵🧊', cat: 'Minuman', a: ['es teh', 'teh es', 'es teh manis'] },
+      { e: '🐢🐇', cat: 'Dongeng', a: ['kura kura dan kelinci', 'kelinci dan kura kura'] },
+      { e: '🌹❤️', cat: 'Benda', a: ['mawar merah', 'bunga mawar', 'mawar'] },
+      { e: '👻🏠', cat: 'Tempat', a: ['rumah hantu'] },
+      { e: '🍚🍳', cat: 'Makanan', a: ['nasi telur', 'nasi goreng', 'nasgor'] },
+      { e: '💍❓', cat: 'Momen', a: ['lamaran', 'melamar', 'dilamar', 'tunangan'] },
+      { e: '🌧️🌈', cat: 'Alam', a: ['pelangi'] },
+      { e: '😴📺', cat: 'Kebiasaan', a: ['ketiduran', 'ketiduran nonton tv'] },
+    ],
+  },
+
+  /**
+   * "Tangkap Hati": mini arcade 30 detik — tangkap hati & hadiah, hindari hati patah.
+   * Berdua: main bersamaan dengan urutan jatuh yang sama, skor siapa paling tinggi.
+   */
+  catch: {
+    title: 'Tangkap Hati',
+    hint: 'Mesin arcade di sisi kanan Ruang Tengah.',
+    seconds: 30,
+  },
+
+  /**
    * Peti di tengah aula. Setelah semua tantangan selesai, peti minta kata rahasia
    * (huruf-huruf dari amplop). Lalu: montase foto → hitungan hari bersama → surat.
    */

@@ -38,6 +38,27 @@ export function worldUVPlane(w, d, tile = 2) {
 }
 
 /** Tekstur gradien radial (dibuat di canvas, tanpa file) — untuk bayangan & cahaya palsu */
+/** Tekstur emoji berwarna (Text/troika tidak bisa menggambar emoji warna). Di-cache per teks. */
+const emojiCache = new Map()
+export function emojiTexture(text, size = 128) {
+  const key = text + size
+  if (emojiCache.has(key)) return emojiCache.get(key)
+  const n = [...new Intl.Segmenter().segment(text)].length
+  const c = document.createElement('canvas')
+  c.width = size * n
+  c.height = size
+  const x = c.getContext('2d')
+  x.font = `${size * 0.8}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`
+  x.textAlign = 'center'
+  x.textBaseline = 'middle'
+  x.fillText(text, c.width / 2, size * 0.54)
+  const t = new THREE.CanvasTexture(c)
+  t.colorSpace = THREE.SRGBColorSpace
+  t.userData.aspect = n
+  emojiCache.set(key, t)
+  return t
+}
+
 export function radialTexture({ size = 128, inner = 'rgba(0,0,0,0.55)', outer = 'rgba(0,0,0,0)', stretchY = 1 } = {}) {
   const c = document.createElement('canvas')
   c.width = size

@@ -472,7 +472,7 @@ export default function Player() {
     if (s.roomTimer <= 0) {
       s.roomTimer = 0.4
       const R = exhibition.rooms
-      const roomKey = s.pos.x < -6 ? 'west' : s.pos.x > 6 ? 'east' : 'hall'
+      const roomKey = s.pos.z < -12 ? 'garden' : s.pos.x < -6 ? 'west' : s.pos.x > 6 ? 'east' : 'hall'
       if (store.get().roomKey !== roomKey) store.set({ room: R[roomKey], roomKey })
     }
   })
