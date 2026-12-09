@@ -99,6 +99,76 @@ export const challenges = {
   },
 
   /**
+   * "Siapa yang Paling…?": tiap pertanyaan dijawab dengan memilih salah satu nama (diam-diam),
+   * lalu dibuka bersamaan. Seru buat konten — tulis yang lucu-lucu.
+   */
+  who: {
+    title: 'Siapa yang Paling…?',
+    hint: 'Podium dua tombol di sisi kiri Ruang Tengah.',
+    questions: [
+      'Siapa yang paling sering telat?',
+      'Siapa yang paling gampang ngambek?',
+      'Siapa yang duluan bilang sayang?',
+      'Siapa yang paling boros jajan?',
+      'Siapa yang paling sering bilang "terserah"?',
+      'Siapa yang paling romantis?',
+      'Siapa yang paling cepat ketiduran pas telponan?',
+      'Siapa yang paling sering minta maaf duluan?',
+    ],
+    results: [
+      { min: 85, title: 'Kompak parah', text: 'Kalian sepakat soal siapa yang paling begini-begitu. Nggak ada yang bisa ngeles.' },
+      { min: 60, title: 'Lumayan sepakat', text: 'Sebagian besar setuju. Sisanya? Silakan debat dengan damai.' },
+      { min: 30, title: 'Ada yang nggak ngaku', text: 'Hmm, kayaknya ada yang belum mau mengakui sesuatu.' },
+      { min: 0, title: 'Beda versi', text: 'Dua orang, dua versi cerita. Justru itu serunya.' },
+    ],
+  },
+
+  /**
+   * "Memori Foto": kartu tertutup berisi foto kalian, cari pasangannya. Berdua: bergiliran,
+   * dapat pasangan = boleh lanjut. Sendiri juga bisa. `photoIds` = 8 foto dari photos.js.
+   */
+  memory: {
+    title: 'Memori Foto',
+    hint: 'Meja kartu di galeri "Awal Cerita", dekat pintu masuk.',
+    photoIds: ['senja-di-lembah', 'medan-warna-merah', 'cakrawala-laut', 'malam-pegunungan', 'orbit-emas', 'gurun-jingga', 'kabut-pagi', 'pantai-senja'],
+  },
+
+  /**
+   * "Kartu Cerita": ambil kartu bergantian, jawab pertanyaannya sambil ngobrol (atau lewat chat).
+   * Bisa dimainkan sendiri. Kategori bebas — warnanya di DuoGames (CARD_TONE).
+   */
+  cards: {
+    title: 'Kartu Cerita',
+    hint: 'Meja rendah & bantal duduk di galeri "Sampai Hari Ini", dekat pintu masuk.',
+    deck: [
+      { cat: 'Manis', text: 'Kapan pertama kali kamu sadar suka sama aku?' },
+      { cat: 'Manis', text: 'Hal kecil dari aku yang diam-diam kamu suka?' },
+      { cat: 'Manis', text: 'Momen kita yang pengin kamu ulang sekali lagi?' },
+      { cat: 'Manis', text: 'Lagu yang selalu bikin kamu inget aku?' },
+      { cat: 'Manis', text: 'Kapan kamu paling merasa disayang sama aku?' },
+      { cat: 'Manis', text: 'Kesan pertamamu waktu kita pertama ketemu?' },
+      { cat: 'Lucu', text: 'Kebiasaan anehku yang paling kamu hafal?' },
+      { cat: 'Lucu', text: 'Momen paling malu-maluin waktu kita jalan bareng?' },
+      { cat: 'Lucu', text: 'Kalau aku jadi makanan, aku makanan apa? Kenapa?' },
+      { cat: 'Lucu', text: 'Siapa yang bakal menang kalau kita lomba diem-dieman?' },
+      { cat: 'Lucu', text: 'Tiruin cara aku ngambek. Sekarang.' },
+      { cat: 'Lucu', text: 'Chat paling random yang pernah aku kirim?' },
+      { cat: 'Dalam', text: 'Hal apa yang paling kamu takutin soal hubungan kita?' },
+      { cat: 'Dalam', text: 'Apa yang bikin kamu bertahan di hari-hari kita lagi susah?' },
+      { cat: 'Dalam', text: 'Satu hal yang pengin kamu aku lebih ngerti soal kamu?' },
+      { cat: 'Dalam', text: 'Kapan terakhir kali kamu nangis, dan kenapa?' },
+      { cat: 'Dalam', text: 'Apa arti "rumah" buat kamu?' },
+      { cat: 'Dalam', text: 'Kebiasaan kita yang menurutmu perlu diperbaiki bareng?' },
+      { cat: 'Masa depan', text: 'Rumah impian kita kayak gimana?' },
+      { cat: 'Masa depan', text: 'Tempat yang wajib kita datangi berdua sebelum umur 30?' },
+      { cat: 'Masa depan', text: 'Satu kebiasaan baru yang pengin kita mulai tahun ini?' },
+      { cat: 'Masa depan', text: 'Kalau punya hari libur seminggu penuh, mau ngapain berdua?' },
+      { cat: 'Masa depan', text: 'Lima tahun lagi, kamu bayangin kita lagi di mana?' },
+      { cat: 'Masa depan', text: 'Tradisi kecil apa yang pengin kita punya tiap tahun?' },
+    ],
+  },
+
+  /**
    * Peti di tengah aula. Setelah semua tantangan selesai, peti minta kata rahasia
    * (huruf-huruf dari amplop). Lalu: montase foto → hitungan hari bersama → surat.
    */

@@ -375,6 +375,7 @@ export function useThingPrompt() {
   const id = useStore((s) => s.nearbyThing)
   const progress = useStore((s) => s.progress)
   const music = useStore((s) => s.settings.music && s.settings.sound)
+  const partner = useStore((s) => s.netStatus === 'online' && s.peers.length > 0)
   return useMemo(() => {
     if (!id) return null
     if (id.startsWith('amplop')) return { action: 'Ambil', title: 'Ada amplop kecil di sini' }
@@ -386,7 +387,10 @@ export function useThingPrompt() {
     if (id === 'table') return { action: 'Lihat', title: 'Meja kenangan' }
     if (id === 'sync') return { action: 'Ajak main', title: challenges.sync.title }
     if (id === 'easel') return { action: 'Ajak main', title: challenges.draw.title }
+    if (id === 'who') return { action: 'Ajak main', title: challenges.who.title }
+    if (id === 'memory') return { action: partner ? 'Ajak main' : 'Main', title: challenges.memory.title }
+    if (id === 'cards') return { action: partner ? 'Ajak main' : 'Ambil kartu', title: challenges.cards.title }
     if (id === 'chest') return allDone(progress) ? { action: progress.chestOpened ? 'Buka lagi' : 'Buka', title: 'Peti harta karun' } : { action: 'Terkunci', title: 'Lihat tantangan' }
     return null
-  }, [id, progress, music])
+  }, [id, progress, music, partner])
 }

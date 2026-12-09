@@ -32,6 +32,10 @@ export function buildColliders() {
   list.push({ ...boxFromCenter(tree.x, tree.z, tree.size, tree.size, 2.5), kind: 'furniture' })
   list.push({ ...boxFromCenter(table.x, table.z, table.w, table.d, 0.9), kind: 'furniture' })
   list.push({ ...boxFromCenter(rope.x, rope.z, rope.half * 2 + 0.1, rope.half * 2 + 0.1, 1.0), kind: 'furniture' })
+  for (const p of [coopProps.memoryTable, coopProps.cardsNook, coopProps.whoPodium]) {
+    const side = Math.abs(Math.sin(p.rotY)) > 0.5 // diputar 90°: lebar jadi sepanjang Z
+    list.push({ ...boxFromCenter(p.x, p.z, side ? p.d + 0.3 : p.w, side ? p.w : p.d + 0.3, 1.2), kind: 'furniture' })
+  }
   for (const p of [coopProps.syncBooth, coopProps.easel]) list.push({ ...boxFromCenter(p.x, p.z, p.w, p.d, 1.8), kind: 'furniture' })
   for (const v of coopProps.vases) list.push({ ...boxFromCenter(v.x, v.z, 0.45, 0.45, 1.2), kind: 'furniture' })
   return list

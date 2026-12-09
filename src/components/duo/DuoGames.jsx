@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../../store'
 import { challenges } from '../../data/challenges'
-import { personById, partnerOf } from '../../data/exhibition'
+import { exhibition, personById, partnerOf } from '../../data/exhibition'
 import {
   GAME_TITLE,
   acceptInvite,
@@ -21,7 +21,14 @@ import {
   COLORS,
   DRAW_W,
   DRAW_H,
+  syncQuestions,
+  memPhotos,
+  memFlip,
+  memBest,
+  cardsNext,
+  replayDuo,
 } from '../../lib/duo'
+import { photos } from '../../data/photos'
 import { IconClose } from '../ui/icons'
 
 /** Semua tampilan permainan berdua; dipasang sekali di App */
@@ -34,6 +41,9 @@ export default function DuoGames() {
   )
 }
 
+const GAME_ICON = { sync: '💞', draw: '🎨', who: '🙋', memory: '🃏', cards: '💬' }
+const photoById = Object.fromEntries(photos.map((p) => [p.id, p]))
+
 // ------------------------------------------------------------------ undangan masuk
 function InviteCard() {
   const inv = useStore((s) => s.duoInvite)
@@ -41,7 +51,7 @@ function InviteCard() {
   return (
     <div className="duo-invite" role="alertdialog" aria-labelledby="duo-invite-title">
       <span className="duo-invite__icon" aria-hidden="true">
-        {inv.game === 'sync' ? '💞' : '🎨'}
+        {GAME_ICON[inv.game] ?? '🎲'}
       </span>
       <div>
         <p id="duo-invite-title" className="duo-invite__title">
@@ -71,7 +81,19 @@ function DuoModal() {
         <button className="game-card__close icon-btn" onClick={quitDuo} aria-label="Keluar dari permainan">
           <IconClose />
         </button>
-        {duo.phase === 'waiting' ? <Waiting game={duo.game} /> : duo.game === 'sync' ? <SyncGame duo={duo} /> : <DrawGame duo={duo} />}
+        {duo.phase === 'waiting' ? (
+          <Waiting game={duo.game} />
+        ) : duo.phase === 'deal' ? (
+          <Dealing game={duo.game} />
+        ) : duo.game === 'sync' || duo.game === 'who' ? (
+          <SyncGame duo={duo} />
+        ) : duo.game === 'memory' ? (
+          <MemoryGame duo={duo} />
+        ) : duo.game === 'cards' ? (
+          <CardsGame duo={duo} />
+        ) : (
+          <DrawGame duo={duo} />
+        )}
       </div>
     </div>
   )
@@ -93,7 +115,22 @@ function Waiting({ game }) {
   )
 }
 
-// ------------------------------------------------------------------ Seberapa Sinkron?
+function Dealing({ game }) {
+  const partner = useStore((s) => s.peers[0])
+  return (
+    <div className="duo-wait">
+      <p className="game-card__eyebrow mono">{GAME_TITLE[game]}</p>
+      <h2 className="game-card__title">{partner?.name ?? 'Pasanganmu'} sedang mengocok kartu…</h2>
+      <span className="duo-wait__dots bubble__dots" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+      </span>
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Seberapa Sinkron? / Siapa yang Paling…?
 const LETTER = ['A', 'B', 'C', 'D', 'E', 'F']
 
 function SyncGame({ duo }) {
@@ -101,14 +138,16 @@ function SyncGame({ duo }) {
   const myName = personById(me).name
   const peerName = useStore((s) => s.peers[0]?.name)
   const theirName = peerName ?? partnerOf(me).name
-  const qs = challenges.sync.questions
+  const qs = syncQuestions(duo.game)
+  const cfg = challenges[duo.game]
+  const who = duo.game === 'who'
 
   if (duo.phase === 'done') {
     const { same, total, pct } = syncScore(duo)
-    const res = challenges.sync.results.find((r) => pct >= r.min) ?? challenges.sync.results.at(-1)
+    const res = cfg.results.find((r) => pct >= r.min) ?? cfg.results.at(-1)
     return (
       <div className="sync-done">
-        <p className="game-card__eyebrow mono">{challenges.sync.title} · hasil</p>
+        <p className="game-card__eyebrow mono">{cfg.title} · hasil</p>
         <div className="sync-meter" style={{ '--pct': pct }}>
           <span className="sync-meter__num">{pct}%</span>
           <span className="sync-meter__label mono">
@@ -132,7 +171,7 @@ function SyncGame({ duo }) {
           })}
         </ol>
         <div className="duo-actions">
-          <button className="btn btn--primary" onClick={() => inviteDuo('sync')}>
+          <button className="btn btn--primary" onClick={() => inviteDuo(duo.game)}>
             Main lagi
           </button>
           <button className="btn btn--ghost" onClick={quitDuo}>
@@ -149,9 +188,9 @@ function SyncGame({ duo }) {
   const revealed = mine !== undefined && theirs !== undefined
   const same = revealed && mine === theirs
   return (
-    <div className="sync">
+    <div className={`sync ${who ? 'sync--who' : ''}`}>
       <p className="game-card__eyebrow mono">
-        {challenges.sync.title} · {duo.i + 1}/{qs.length}
+        {cfg.title} · {duo.i + 1}/{qs.length}
       </p>
       <div className="sync__progress" aria-hidden="true">
         {qs.map((_, k) => (
@@ -172,7 +211,7 @@ function SyncGame({ duo }) {
           ].join(' ')
           return (
             <button key={k} className={cls} onClick={() => syncPick(k)} disabled={mine !== undefined}>
-              <span className="sync__letter mono">{LETTER[k]}</span>
+              {!who && <span className="sync__letter mono">{LETTER[k]}</span>}
               <span className="sync__text">{o}</span>
               <span className="sync__who">
                 {mine === k && <em className="is-me">{myName}</em>}
@@ -191,7 +230,9 @@ function SyncGame({ duo }) {
             ? `Menunggu jawaban ${theirName}…`
             : theirs !== undefined
               ? `${theirName} sudah menjawab. Giliranmu.`
-              : 'Pilih jawabanmu. Jawaban dibuka bersamaan.'}
+              : who
+                ? 'Pilih salah satu nama. Jawaban dibuka bersamaan.'
+                : 'Pilih jawabanmu. Jawaban dibuka bersamaan.'}
       </p>
     </div>
   )
@@ -400,6 +441,142 @@ function Guesses({ duo, drawer, finished, theirName }) {
           </button>
         </form>
       )}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Memori Foto
+function MemoryGame({ duo }) {
+  const me = useStore((s) => s.settings.person)
+  const peerName = useStore((s) => s.peers[0]?.name)
+  const ids = memPhotos()
+  const name = (p) => (p === me ? 'Kamu' : (peerName ?? personById(p).name))
+  const myTurn = duo.solo || duo.turn === me
+  const pairs = ids.length
+
+  if (duo.phase === 'done') {
+    const a = exhibition.people[0].id
+    const b = exhibition.people[1].id
+    const best = memBest()
+    return (
+      <div className="mem-done">
+        <p className="game-card__eyebrow mono">{challenges.memory.title} · selesai</p>
+        <h2 className="game-card__title">Semua kenangan ketemu pasangannya</h2>
+        {duo.solo ? (
+          <p className="game-card__note">
+            {duo.moves} langkah{duo.newBest ? ' — rekor baru!' : best ? ` · rekormu ${best} langkah` : ''}
+          </p>
+        ) : (
+          <div className="mem-score">
+            {[a, b].map((p) => (
+              <div key={p} className={`mem-score__cell mem-score__cell--${p}`}>
+                <span className="mem-score__num">{duo.scores[p] ?? 0}</span>
+                <span className="mem-score__name mono">{personById(p).name}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="mem-gallery">
+          {ids.map((id) => (
+            <img key={id} src={photoById[id]?.thumb} alt="" />
+          ))}
+        </div>
+        <div className="duo-actions">
+          <button className="btn btn--primary" onClick={() => replayDuo('memory')}>
+            Main lagi
+          </button>
+          <button className="btn btn--ghost" onClick={quitDuo}>
+            Selesai
+          </button>
+        </div>
+      </div>
+    )
+  }
+
+  const found = Object.keys(duo.matched).length / 2
+  return (
+    <div className="mem">
+      <p className="game-card__eyebrow mono">
+        {challenges.memory.title} · {found}/{pairs} pasang · {duo.moves} langkah
+      </p>
+      <h2 className="game-card__title mem__turn">
+        {duo.solo ? 'Cari pasangan fotonya' : myTurn ? 'Giliranmu' : `Giliran ${name(duo.turn)}`}
+      </h2>
+      <div className={`mem__grid ${myTurn ? '' : 'is-waiting'}`}>
+        {duo.order.map((pi, i) => {
+          const up = duo.open.includes(i) || duo.matched[i] !== undefined
+          const by = duo.matched[i]
+          const photo = photoById[ids[pi]]
+          return (
+            <button
+              key={i}
+              className={`mem-card ${up ? 'is-up' : ''} ${by ? `is-matched is-by-${by}` : ''}`}
+              onClick={() => memFlip(i)}
+              disabled={!myTurn || up}
+              aria-label={up ? (photo?.title ?? 'Foto') : `Kartu ${i + 1}`}
+            >
+              <span className="mem-card__inner">
+                <span className="mem-card__back" aria-hidden="true">
+                  ♥
+                </span>
+                <span className="mem-card__front" style={{ backgroundImage: `url(${photo?.thumb})` }} />
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      {!duo.solo && (
+        <p className="mem__scores mono">
+          {exhibition.people.map((p) => `${p.name} ${duo.scores[p.id] ?? 0}`).join(' · ')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// ------------------------------------------------------------------ Kartu Cerita
+const CARD_TONE = { Manis: 'pink', Lucu: 'sun', Dalam: 'night', 'Masa depan': 'sea' }
+
+function CardsGame({ duo }) {
+  const me = useStore((s) => s.settings.person)
+  const peerName = useStore((s) => s.peers[0]?.name)
+  const deck = challenges.cards.deck
+  const card = duo.i >= 0 ? deck[duo.order[duo.i]] : null
+  const byName = duo.by === me ? 'Kamu' : (peerName ?? (duo.by ? personById(duo.by).name : ''))
+  return (
+    <div className="cards">
+      <p className="game-card__eyebrow mono">
+        {challenges.cards.title}
+        {card ? ` · kartu ${duo.i + 1}/${deck.length}` : ''}
+      </p>
+      <div className="cards__stage">
+        <div className="cards__deck" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+        {card ? (
+          <div key={duo.i} className={`story-card story-card--${CARD_TONE[card.cat] ?? 'pink'}`}>
+            <span className="story-card__cat mono">{card.cat}</span>
+            <p className="story-card__text">{card.text}</p>
+            {!duo.solo && <span className="story-card__by mono">diambil {byName}</span>}
+          </div>
+        ) : (
+          <div className="story-card story-card--empty">
+            <p className="story-card__text">
+              {duo.solo ? 'Ambil kartu, jawab dalam hati — atau tulis jawabanmu dan kirim ke pasangan.' : 'Ambil kartu bergantian. Jawab sambil ngobrol, pakai chat juga boleh.'}
+            </p>
+          </div>
+        )}
+      </div>
+      <div className="duo-actions">
+        <button className="btn btn--primary" onClick={cardsNext}>
+          {card ? 'Kartu berikutnya' : 'Ambil kartu'}
+        </button>
+        <button className="btn btn--ghost" onClick={quitDuo}>
+          Selesai
+        </button>
+      </div>
     </div>
   )
 }

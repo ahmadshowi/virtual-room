@@ -130,6 +130,11 @@ export const coopProps = {
   ],
   syncBooth: { x: -9.4, z: -9.0, rotY: 0, w: 2.2, d: 1.0 }, // galeri barat, pojok dekat pintu
   easel: { x: 9.4, z: -9.0, rotY: 0, w: 1.6, d: 1.0 }, // galeri timur, pojok dekat pintu
+  // Permainan tambahan: Memori Foto (galeri barat), Kartu Cerita (galeri timur), Siapa yang Paling (aula).
+  // Collider-nya kotak w × d tanpa rotasi — untuk rotY ±π/2, w & d tertukar (lihat collision.js).
+  memoryTable: { x: -8.5, z: 10.2, rotY: Math.PI, w: 1.3, d: 0.9 },
+  cardsNook: { x: 8.5, z: 10.0, rotY: Math.PI, w: 1.6, d: 1.4 },
+  whoPodium: { x: -4.85, z: 4.6, rotY: Math.PI / 2, w: 1.5, d: 0.6 }, // sisi barat aula, menghadap ke tengah
   vases: [
     { x: -1.25, z: -10.6 },
     { x: 1.25, z: -10.6 },

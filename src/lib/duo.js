@@ -1,6 +1,6 @@
 import { store } from '../store'
 import { challenges } from '../data/challenges'
-import { personById } from '../data/exhibition'
+import { exhibition, personById, partnerOf } from '../data/exhibition'
 import { onGame, sendGame, partnerOnline } from './net'
 import { toast, setDuoHandler } from './challengeActions'
 import { playChime, playUiClick } from './audio'
@@ -17,7 +17,18 @@ import { playChime, playUiClick } from './audio'
  *     choices?, answer?, len, guesses: [{ text, ts }], v }
  * store.duoInvite: null | { game, from }   undangan dari pasangan
  */
-export const GAME_TITLE = { sync: challenges.sync.title, draw: challenges.draw.title }
+export const GAME_TITLE = {
+  sync: challenges.sync.title,
+  draw: challenges.draw.title,
+  who: challenges.who.title,
+  memory: challenges.memory.title,
+  cards: challenges.cards.title,
+}
+/** Permainan yang juga bisa dimainkan sendiri bila pasangan belum online */
+const SOLO_OK = ['memory', 'cards']
+/** Permainan "jawab diam-diam, buka bersamaan" (mesinnya sama) */
+const SYNC_GAMES = ['sync', 'who']
+const me = () => store.get().settings.person
 
 setDuoHandler((game) => inviteDuo(game))
 
@@ -28,6 +39,11 @@ const setDuo = (patch) => store.set((s) => ({ duo: s.duo ? { ...s.duo, ...patch 
 export function inviteDuo(game) {
   document.exitPointerLock?.()
   if (!partnerOnline()) {
+    if (SOLO_OK.includes(game)) {
+      playUiClick()
+      start(game, true, true)
+      return
+    }
     toast(GAME_TITLE[game], 'Permainan ini dimainkan berdua. Ajak pasanganmu masuk dulu lewat tombol Undang.')
     return
   }
@@ -54,23 +70,49 @@ export function declineInvite() {
 
 /** Keluar dari permainan (pasangan diberi tahu) */
 export function quitDuo() {
-  if (!store.get().duo) return
-  sendGame({ g: 'quit' })
+  const d = store.get().duo
+  if (!d) return
+  if (!d.solo) sendGame({ g: 'quit' })
   store.set({ duo: null })
 }
 
-function start(game, host) {
+function start(game, host, solo = false) {
   store.set({ duoInvite: null, activeGame: null, progressOpen: false })
-  if (game === 'sync') store.set({ duo: { game, phase: 'play', i: 0, mine: {}, theirs: {} } })
+  if (SYNC_GAMES.includes(game)) store.set({ duo: { game, phase: 'play', i: 0, mine: {}, theirs: {} } })
   else if (game === 'draw') beginDrawRound(host)
+  else if (game === 'memory' || game === 'cards') {
+    if (!host) return store.set({ duo: { game, phase: 'deal' } }) // menunggu kartu dikocok pasangan
+    const order = game === 'memory' ? shuffle([...memPhotos(), ...memPhotos()].map((_, k) => k % memPhotos().length)) : shuffle(challenges.cards.deck.map((_, k) => k))
+    if (!solo) sendGame({ g: game, a: 'deal', order, first: me() })
+    deal(game, order, me(), solo)
+  }
+}
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1))
+    ;[a[i], a[j]] = [a[j], a[i]]
+  }
+  return a
+}
+
+function deal(game, order, first, solo) {
+  if (game === 'memory') store.set({ duo: { game, phase: 'play', order, open: [], matched: {}, turn: first, moves: 0, scores: { a: 0, b: 0 }, solo, lock: false } })
+  else store.set({ duo: { game, phase: 'play', order, i: -1, by: null, solo } })
+}
+
+/** Pertanyaan permainan "jawab bersamaan": { q, options } */
+export function syncQuestions(game) {
+  if (game === 'who') return challenges.who.questions.map((q) => ({ q, options: exhibition.people.map((p) => p.name) }))
+  return challenges.sync.questions
 }
 
 // ------------------------------------------------------------------ Seberapa Sinkron?
 export function syncPick(choice) {
   const d = store.get().duo
-  if (d?.game !== 'sync' || d.phase !== 'play' || d.mine[d.i] !== undefined) return
+  if (!SYNC_GAMES.includes(d?.game) || d.phase !== 'play' || d.mine[d.i] !== undefined) return
   playUiClick()
-  sendGame({ g: 'sync', i: d.i, pick: choice })
+  sendGame({ g: 'sync', game: d.game, i: d.i, pick: choice })
   setDuo({ mine: { ...d.mine, [d.i]: choice } })
   maybeReveal()
 }
@@ -78,20 +120,20 @@ export function syncPick(choice) {
 let revealTimer = 0
 function maybeReveal() {
   const d = store.get().duo
-  if (d?.game !== 'sync' || d.mine[d.i] === undefined || d.theirs[d.i] === undefined) return
+  if (!SYNC_GAMES.includes(d?.game) || d.mine[d.i] === undefined || d.theirs[d.i] === undefined) return
   if (d.mine[d.i] === d.theirs[d.i]) playChime()
   clearTimeout(revealTimer)
   // Jawaban terbuka, lalu lanjut sendiri
   revealTimer = setTimeout(() => {
     const cur = store.get().duo
-    if (cur?.game !== 'sync') return
-    if (cur.i + 1 < challenges.sync.questions.length) setDuo({ i: cur.i + 1 })
+    if (!SYNC_GAMES.includes(cur?.game)) return
+    if (cur.i + 1 < syncQuestions(cur.game).length) setDuo({ i: cur.i + 1 })
     else setDuo({ phase: 'done' })
   }, 2600)
 }
 
 export function syncScore(d) {
-  const qs = challenges.sync.questions
+  const qs = syncQuestions(d.game)
   const same = qs.filter((_, i) => d.mine[i] !== undefined && d.mine[i] === d.theirs[i]).length
   return { same, total: qs.length, pct: Math.round((same / qs.length) * 100) }
 }
@@ -198,6 +240,84 @@ function finishDraw(phase, answer) {
   if (phase === 'won') playChime([523.25, 659.25, 783.99, 1046.5])
 }
 
+// ------------------------------------------------------------------ Memori Foto
+/** id foto untuk kartu (data/challenges.js → memory.photoIds) */
+export const memPhotos = () => challenges.memory.photoIds
+const BEST_KEY = 'virtual-museum-memory-best'
+export const memBest = () => Number(localStorage.getItem(BEST_KEY)) || null
+
+function canFlip(d, i) {
+  return !d.lock && i < d.order.length && d.open.length < 2 && !d.open.includes(i) && d.matched[i] === undefined
+}
+
+/** Buka kartu ke-i (hanya di giliranmu bila berdua) */
+export function memFlip(i) {
+  const d = store.get().duo
+  if (d?.game !== 'memory' || d.phase !== 'play') return
+  if (!d.solo && d.turn !== me()) return
+  if (!canFlip(d, i)) return
+  if (!d.solo) sendGame({ g: 'memory', a: 'flip', i })
+  applyFlip(i, me())
+}
+
+function applyFlip(i, by) {
+  const d = store.get().duo
+  const open = [...d.open, i]
+  if (open.length < 2) {
+    playUiClick()
+    return setDuo({ open })
+  }
+  const moves = d.moves + 1
+  const [x, y] = open
+  if (d.order[x] === d.order[y]) {
+    // Pasangan ketemu: tetap terbuka, yang menemukan boleh lanjut
+    const matched = { ...d.matched, [x]: by, [y]: by }
+    const scores = { ...d.scores, [by]: (d.scores[by] ?? 0) + 1 }
+    const done = Object.keys(matched).length >= d.order.length
+    setDuo({ open: [], matched, scores, moves, phase: done ? 'done' : 'play' })
+    if (done) {
+      playChime([523.25, 659.25, 783.99, 1046.5])
+      if (d.solo && (!memBest() || moves < memBest())) {
+        try {
+          localStorage.setItem(BEST_KEY, String(moves))
+        } catch {
+          /* abaikan */
+        }
+        setDuo({ newBest: true })
+      }
+    } else playChime([659.25, 987.77])
+    return
+  }
+  // Beda: lihat sebentar, lalu tutup & giliran pindah
+  setDuo({ open, moves, lock: true })
+  setTimeout(() => {
+    const cur = store.get().duo
+    if (cur?.game !== 'memory') return
+    setDuo({ open: [], lock: false, turn: cur.solo ? cur.turn : partnerOf(cur.turn).id })
+  }, 1100)
+}
+
+// ------------------------------------------------------------------ Kartu Cerita
+export function cardsNext() {
+  const d = store.get().duo
+  if (d?.game !== 'cards' || d.phase !== 'play') return
+  const i = (d.i + 1) % d.order.length
+  playUiClick()
+  if (!d.solo) sendGame({ g: 'cards', a: 'show', i })
+  setDuo({ i, by: me() })
+}
+
+/** Main lagi permainan yang sama (berdua: kirim undangan baru; sendiri: langsung mulai) */
+export function replayDuo(game) {
+  const d = store.get().duo
+  if (d?.solo || !partnerOnline()) {
+    store.set({ duo: null })
+    if (SOLO_OK.includes(game)) start(game, true, true)
+    return
+  }
+  inviteDuo(game)
+}
+
 // ------------------------------------------------------------------ pesan dari pasangan
 const valid = (n, lo, hi) => Number.isFinite(n) && n >= lo && n <= hi
 
@@ -222,14 +342,14 @@ onGame((d, from) => {
       toast(GAME_TITLE[d.game] ?? 'Permainan', d.busy ? `${name} lagi main yang lain.` : `${name} bilang nanti dulu.`)
     }
   } else if (d.g === 'quit') {
-    if (st.duo) {
+    if (st.duo && !st.duo.solo) {
       store.set({ duo: null })
       toast('Permainan selesai', `${name} keluar dari permainan.`)
     }
     if (st.duoInvite) store.set({ duoInvite: null })
   } else if (d.g === 'sync') {
     const cur = st.duo
-    if (cur?.game !== 'sync' || !valid(d.i, 0, 50) || !valid(d.pick, 0, 9)) return
+    if (cur?.game !== (d.game ?? 'sync') || !SYNC_GAMES.includes(cur.game) || !valid(d.i, 0, 50) || !valid(d.pick, 0, 9)) return
     setDuo({ theirs: { ...cur.theirs, [d.i]: d.pick } })
     maybeReveal()
   } else if (d.g === 'draw') {
@@ -260,6 +380,19 @@ onGame((d, from) => {
     } else if (d.a === 'swap') {
       beginDrawRound(!cur.drawer)
     }
+  } else if (d.g === 'memory' || d.g === 'cards') {
+    const cur = st.duo
+    if (cur?.game !== d.g || cur.solo) return
+    if (d.a === 'deal' && cur.phase === 'deal') {
+      const n = d.g === 'memory' ? memPhotos().length * 2 : challenges.cards.deck.length
+      if (!Array.isArray(d.order) || d.order.length !== n || !d.order.every((v) => valid(v, 0, n))) return
+      deal(d.g, d.order, d.first === 'a' || d.first === 'b' ? d.first : from.person, false)
+    } else if (d.a === 'flip' && d.g === 'memory' && cur.phase === 'play' && cur.turn === from.person && valid(d.i, 0, 63)) {
+      if (canFlip(cur, d.i)) applyFlip(d.i, from.person)
+    } else if (d.a === 'show' && d.g === 'cards' && cur.phase === 'play' && valid(d.i, 0, cur.order.length - 1)) {
+      setDuo({ i: d.i, by: from.person })
+      playUiClick()
+    }
   } else if (d.g === 'chest' && d.a === 'unlock') {
     // Pasangan sudah memecahkan kata rahasia → ikut terbuka
     if (st.activeGame === 'chest' && st.chestStage === 'lock') store.set({ chestStage: 'opening' })
@@ -271,7 +404,7 @@ let lastPeers = 0
 store.subscribe(() => {
   const n = store.get().peers.length
   if (n < lastPeers) {
-    if (store.get().duo) {
+    if (store.get().duo && !store.get().duo.solo) {
       store.set({ duo: null })
       toast('Permainan selesai', `${partnerName()} keluar dari museum.`)
     }

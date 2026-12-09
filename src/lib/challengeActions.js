@@ -22,6 +22,9 @@ export const interactables = [
   { id: 'table', kind: 'table', x: extraProps.table.x, z: extraProps.table.z, reach: 1.7 },
   { id: 'sync', kind: 'sync', x: coopProps.syncBooth.x, z: coopProps.syncBooth.z, reach: 2.0 },
   { id: 'easel', kind: 'draw', x: coopProps.easel.x, z: coopProps.easel.z, reach: 1.9 },
+  { id: 'memory', kind: 'memory', x: coopProps.memoryTable.x, z: coopProps.memoryTable.z, reach: 1.8 },
+  { id: 'cards', kind: 'cards', x: coopProps.cardsNook.x, z: coopProps.cardsNook.z, reach: 2.0 },
+  { id: 'who', kind: 'who', x: coopProps.whoPodium.x, z: coopProps.whoPodium.z, reach: 1.8 },
 ]
 export const interactableById = Object.fromEntries(interactables.map((i) => [i.id, i]))
 
@@ -128,7 +131,7 @@ export function interact(id) {
     lastTablePhoto = id
     document.exitPointerLock?.()
     store.set({ openPhotoId: id })
-  } else if (item.kind === 'sync' || item.kind === 'draw') {
+  } else if (['sync', 'draw', 'memory', 'cards', 'who'].includes(item.kind)) {
     duoHandler?.(item.kind)
   } else if (item.kind === 'chest') {
     document.exitPointerLock?.()
