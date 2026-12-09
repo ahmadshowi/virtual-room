@@ -100,6 +100,13 @@ export const store = createStore({
   lastDrawing: null,
   /** Tumpuan peti dua kunci yang sedang diinjak: { a: bool, b: bool } */
   plates: {},
+  /** Tab sedang tidak dilihat → render & musik dijeda (hemat baterai) */
+  hidden: typeof document !== 'undefined' && document.hidden,
+  /** Tur sinematik / mode rekam: { start } (performance.now) atau null */
+  tour: null,
+  /** Lampion harapan (lib/lanterns.js): [{ id, person, name, text, ts, x, z, h }] & panelnya */
+  lanterns: [],
+  lanternOpen: false,
 })
 
 export function useStore(selector) {
@@ -119,7 +126,7 @@ export function updateSettings(patch) {
 /** True bila pemain boleh bergerak (tidak ada modal / menu terbuka) */
 export function canControl() {
   const s = store.get()
-  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen && !s.booth && !s.activeGame && !s.duo
+  return s.phase === 'playing' && !s.openPhotoId && !s.settingsOpen && !s.booth && !s.activeGame && !s.duo && !s.tour && !s.lanternOpen
 }
 
 /** Minta karakter memutar emote (lihat lib/emotes.js) */

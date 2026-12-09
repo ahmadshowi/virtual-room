@@ -52,6 +52,8 @@ export function useGameControls(stageRef) {
       const tag = e.target?.tagName
       if ((tag === 'INPUT' || tag === 'TEXTAREA') && e.code !== 'Escape') return
 
+      if ((s.tour || s.lanternOpen) && e.code !== 'Escape') return
+
       if (e.code === 'KeyE' && !s.booth) {
         if (s.openPhotoId) closePhoto(stageRef.current)
         else if (s.settingsOpen || s.activeGame || s.duo) return
@@ -64,7 +66,9 @@ export function useGameControls(stageRef) {
         unlockPointer()
         store.set({ chatOpen: true, chatUnread: 0 })
       } else if (e.code === 'Escape') {
-        if (s.chatOpen) store.set({ chatOpen: false })
+        if (s.tour) store.set({ tour: null })
+        else if (s.lanternOpen) store.set({ lanternOpen: false })
+        else if (s.chatOpen) store.set({ chatOpen: false })
         else if (s.duo) quitDuo()
         else if (s.booth) store.set({ booth: false, boothPhoto: null })
         else if (s.activeGame) store.set({ activeGame: null })

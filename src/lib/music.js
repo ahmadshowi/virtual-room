@@ -172,3 +172,12 @@ export function setMusicDuck(on) {
   duck = on
   applyVolume()
 }
+
+// Hemat baterai: musik berhenti saat tab disembunyikan / layar HP mati, lanjut lagi saat kembali
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!ready) return
+    if (document.hidden) player.pauseVideo()
+    else sync()
+  })
+}

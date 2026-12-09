@@ -17,6 +17,8 @@ const CHAT_GAP_MS = 250 // jeda minimum antarpesan obrolan
 const HISTORY_MAX = 80 // pesan yang diingat per ruang
 const HISTORY_TTL_MS = 3 * 24 * 3600 * 1000 // ruang tanpa aktivitas selama ini dilupakan
 const HISTORY_ROOMS_MAX = 2000
+const LANTERN_MAX = 40 // lampion harapan per ruang
+const LANTERN_TTL_MS = 30 * 24 * 3600 * 1000
 const PEOPLE = ['a', 'b'] // id di src/data/exhibition.js
 
 const cleanRoom = (v) =>
@@ -35,6 +37,17 @@ function cleanState(s) {
   const lim = (v, m) => Math.max(-m, Math.min(m, v))
   const emote = typeof s[5] === 'string' && /^[A-Za-z]{1,16}$/.test(s[5]) ? s[5] : null
   return [lim(s[0], 18), lim(s[1], 12), lim(s[2], 1000), Math.max(0, lim(s[3], 6)), s[4] ? 1 : 0, emote]
+}
+
+/** Lampion harapan: { id, person, name, text, ts, x, z, h } */
+function cleanLantern(l, me) {
+  if (!l || typeof l !== 'object' || typeof l.id !== 'string' || !/^[a-z0-9]{6,20}$/.test(l.id)) return null
+  const text = cleanChat(l.text).slice(0, 90)
+  if (!text || ![l.x, l.z, l.h].every(Number.isFinite)) return null
+  const lim = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+  const ts = Number.isFinite(l.ts) && l.ts > 1.6e12 && l.ts <= Date.now() + 60000 ? l.ts : Date.now()
+  const person = PEOPLE.includes(l.person) ? l.person : me.person
+  return { id: l.id, person, name: l.name ? cleanName(l.name) : me.name, text, ts, x: lim(l.x, -17.4, 17.4), z: lim(l.z, -11.4, 11.4), h: lim(l.h, 3.2, 4.2) }
 }
 
 const BOOL_KEYS = ['quiz', 'puzzle', 'timeline', 'chestOpened']
@@ -61,6 +74,7 @@ export function attachRooms(httpServer) {
   const rooms = new Map() // kode → Map(id → pemain)
   const history = new Map() // kode → { msgs: [{ person, name, text, ts }], touched }
   const progress = new Map() // kode → progres tantangan bersama (lihat mergeProgress)
+  const lanterns = new Map() // kode → { list: [lampion], touched }
 
   httpServer.on('upgrade', (req, socket, head) => {
     // Upgrade lain (mis. HMR Vite) bukan urusan server ini
@@ -111,7 +125,7 @@ export function attachRooms(httpServer) {
         rooms.set(code, room)
         me = { id: randomUUID(), ws, name: cleanName(m.name), person: cleanPerson(m.person), s: null, dirty: false }
         clearTimeout(joinTimer)
-        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info), history: history.get(code)?.msgs ?? [], progress: progress.get(code) ?? null })
+        send(ws, { t: 'welcome', id: me.id, room: code, peers: [...room.values()].map(info), history: history.get(code)?.msgs ?? [], progress: progress.get(code) ?? null, lanterns: lanterns.get(code)?.list ?? [] })
         broadcast(room, { t: 'join', peer: info(me) })
         room.set(me.id, me)
       } else if (m.t === 's' && me) {
@@ -143,6 +157,18 @@ export function attachRooms(httpServer) {
         const merged = m.reset ? cleanProgress(m.p) : mergeProgress(progress.get(code), cleanProgress(m.p))
         progress.set(code, merged)
         broadcast(room, { t: 'prog', p: merged, reset: !!m.reset })
+      } else if (m.t === 'lant' && me) {
+        // Lampion harapan: disimpan (sementara, di memori) lalu diteruskan ke pasangan
+        const l = cleanLantern(m.l, me)
+        if (!l) return
+        let box = lanterns.get(code)
+        if (!box) lanterns.set(code, (box = { list: [], touched: now }))
+        if (box.list.some((x) => x.id === l.id)) return
+        box.list.push(l)
+        box.list.sort((a, b) => a.ts - b.ts)
+        if (box.list.length > LANTERN_MAX) box.list.shift()
+        box.touched = now
+        broadcast(room, { t: 'lant', l, fresh: !m.sync }, me.id)
       } else if (m.t === 'typing' && me) {
         broadcast(room, { t: 'typing', id: me.id, on: !!m.on }, me.id)
       } else if (m.t === 'person' && me) {
@@ -190,6 +216,8 @@ export function attachRooms(httpServer) {
     const cutoff = Date.now() - HISTORY_TTL_MS
     for (const [code, h] of history) if (h.touched < cutoff && !rooms.has(code)) history.delete(code)
     for (const code of progress.keys()) if (!rooms.has(code) && !history.has(code)) progress.delete(code)
+    const lCut = Date.now() - LANTERN_TTL_MS
+    for (const [code, box] of lanterns) if (box.touched < lCut && !rooms.has(code)) lanterns.delete(code)
   }, 3600 * 1000)
 
   const stop = () => {

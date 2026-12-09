@@ -6,9 +6,10 @@ import EmoteBar from './EmoteBar'
 import { ProgressChip, useThingPrompt } from './ChallengeUI'
 import { interact } from '../../lib/challengeActions'
 import TouchControls from './TouchControls'
-import { IconSound, IconMute, IconSettings, IconExit, IconEye, IconSeat, IconCamera, IconSun, IconSunset, IconMoon } from './icons'
+import { IconSound, IconMute, IconSettings, IconExit, IconEye, IconSeat, IconCamera, IconSun, IconSunset, IconMoon, IconFilm, IconLantern } from './icons'
 import { AMBIENCE, AMBIENCE_ORDER } from '../../lib/ambience'
 import { PartnerChip, ChatButton } from '../multiplayer/Together'
+import { startTour } from '../../lib/tourPath'
 
 const byId = Object.fromEntries(photos.map((p) => [p.id, p]))
 
@@ -28,7 +29,7 @@ export default function HUD({ stageRef }) {
   const thingPrompt = useThingPrompt()
 
   const nearbyPhoto = nearby ? byId[nearby] : null
-  const gameOpen = useStore((s) => !!s.activeGame || s.progressOpen || !!s.duo)
+  const gameOpen = useStore((s) => !!s.activeGame || s.progressOpen || !!s.duo || s.lanternOpen)
   const overlayOpen = modalOpen || settingsOpen || gameOpen
 
   return (
@@ -96,6 +97,20 @@ export default function HUD({ stageRef }) {
           title="Photo booth (P)"
         >
           <IconCamera />
+        </button>
+        <button
+          className="icon-btn hud__tool"
+          onClick={() => {
+            unlockPointer()
+            store.set({ lanternOpen: true })
+          }}
+          aria-label="Lepas lampion harapan"
+          title="Lepas lampion harapan"
+        >
+          <IconLantern />
+        </button>
+        <button className="icon-btn hud__tool" onClick={startTour} aria-label="Tur sinematik (mode rekam)" title="Tur sinematik · mode rekam">
+          <IconFilm />
         </button>
         <EmoteBar />
       </div>

@@ -11,6 +11,7 @@ import { findSeat, stepSit, sitStart, sitEnd } from '../../lib/seats'
 import { emoteById } from '../../lib/emotes'
 import { interactables, isAvailable } from '../../lib/challengeActions'
 import { introPose, INTRO_DURATION } from '../../lib/introPath'
+import { tourPose, tourElapsed, stopTour, TOUR_DURATION, TOUR_END_HOLD } from '../../lib/tourPath'
 import { WALK_SPEED, RUN_SPEED, ACCEL, TURN_SPEED, playLocomotion, turnTowards } from '../../lib/locomotion'
 import { store, canControl, useStore } from '../../store'
 import { getQuality } from '../../lib/quality'
@@ -338,6 +339,17 @@ export default function Player() {
       s.cineFrom.copy(_cine)
       s.blend = 0
       if (t >= 1) store.set({ phase: 'menu' })
+    } else if (playing && store.get().tour) {
+      // Tur sinematik (mode rekam): kamera terbang mengelilingi museum, lalu kembali ke karakter
+      const el = tourElapsed()
+      tourPose(el / TOUR_DURATION, _cine, s.cineLook)
+      camera.position.copy(_cine)
+      camera.lookAt(s.cineLook)
+      s.cineFrom.copy(_cine)
+      s.blend = 0
+      s.boothBlend = 0
+      model.current.visible = true
+      if (el > TOUR_DURATION + TOUR_END_HOLD) stopTour()
     } else if (!playing) {
       // Kamera menu: membingkai karakter dari depan dengan gerakan "handheld" yang sangat pelan.
       //  - layar lebar: tiket di kiri → karakter di sisi kanan layar

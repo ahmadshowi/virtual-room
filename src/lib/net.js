@@ -121,6 +121,7 @@ function handle(m) {
     // Progres bersama: ambil yang ada di server, lalu kirim punya kita untuk digabung
     if (m.progress) progressHandler?.(m.progress, false)
     send({ t: 'prog', p: store.get().progress })
+    lanternHandler?.(m.lanterns ?? [], false)
     lastSent = ''
     clearInterval(sendTimer)
     // Interval, bukan useFrame: tetap terkirim saat modal foto menghentikan render 3D
@@ -165,6 +166,8 @@ function handle(m) {
     }))
   } else if (m.t === 'prog') {
     progressHandler?.(m.p, !!m.reset)
+  } else if (m.t === 'lant') {
+    if (m.l) lanternHandler?.([m.l], !!m.fresh)
   } else if (m.t === 'game') {
     for (const fn of gameListeners) fn(m.d, { id: m.id, person: m.person })
   } else if (m.t === 'typing') {
@@ -189,6 +192,14 @@ export function setProgressHandler(fn) {
 }
 /** Kirim progres lokal (digabung di server); reset = mulai ulang untuk berdua */
 export const sendProgress = (p, reset = false) => send({ t: 'prog', p, reset })
+
+let lanternHandler = null
+/** lib/lanterns mendaftarkan cara menerima lampion: fn(list, fresh) */
+export function setLanternHandler(fn) {
+  lanternHandler = fn
+}
+/** Kirim lampion; sync = kiriman ulang lampion lama yang belum ada di server */
+export const sendLantern = (l, sync = false) => send({ t: 'lant', l, sync })
 
 /** Pasangan sedang online di ruang ini? */
 export const partnerOnline = () => store.get().netStatus === 'online' && store.get().peers.length > 0

@@ -73,3 +73,17 @@ export const IconMoon = () => (
     <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z" />
   </svg>
 )
+export const IconFilm = () => (
+  <svg {...base}>
+    <rect x="3.5" y="6" width="12.5" height="12" rx="2" />
+    <path d="m16 10.5 4.5-2.5v8L16 13.5" />
+  </svg>
+)
+export const IconLantern = () => (
+  <svg {...base}>
+    <path d="M12 2.5v2.5" />
+    <path d="M8.5 5h7c1.6 2 2.4 4.3 2.4 7s-.8 5-2.4 7h-7C6.9 17 6.1 14.7 6.1 12s.8-5 2.4-7z" />
+    <path d="M9.5 19v2.5h5V19" />
+    <path d="M12 9.5c1 1.1 1.2 2.4 0 3.6-1.2-1.2-1-2.5 0-3.6z" />
+  </svg>
+)

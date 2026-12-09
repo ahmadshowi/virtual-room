@@ -109,6 +109,11 @@ Di HP kualitas grafis default-nya **Rendah** (bisa dinaikkan di Pengaturan).
 - **Suasana Siang / Senja / Malam** — tombol matahari/bulan di kanan atas atau ⚙ Pengaturan. Senja: cahaya jingga + debu keemasan; malam: skylight gelap + kunang-kunang (`src/lib/ambience.js`).
 - **Video & voice note per foto** — tambahkan `video` dan/atau `voice` di `src/data/photos.js` (file di `public/videos/` dan `public/voice/`). Video diputar tanpa suara di bingkai saat didekati (hanya satu video terdekat sekaligus, hemat untuk HP) dan dengan suara di modal; musik otomatis dipelankan.
 - **Musik per ruangan** — isi `music.rooms` (dan opsional `music.chest`) di `src/data/exhibition.js`; lagu berganti dengan pudar saat pindah ruangan / saat peti dibuka.
+- **Lampion harapan** (tombol lampion di kanan bawah) — tulis satu harapan, lampion menyala naik dari depan karakter dan melayang di dekat plafon. Berdiri menghadap lampion → harapannya muncul. Lampion pasangan muncul langsung (dengan notifikasi) dan semuanya tersimpan per kode ruang (`src/lib/lanterns.js`, 3D: `src/museum/Lanterns.jsx`).
+- **Aula berubah setelah peti dibuka** — untaian lampu tumbler berkelip melintang di bawah plafon aula dan kelopak bunga turun pelan, di layar kalian berdua (`src/museum/Celebration.jsx`).
+- **Tur sinematik / mode rekam** (tombol kamera video di kanan bawah) — hitung mundur 3 detik (mulai rekam layar), lalu kamera terbang ±30 detik mengelilingi aula, kedua galeri, dan semua properti, dengan bilah sinema, teks nama & "hari ke-N", dan kartu penutup. Pas untuk konten TikTok/Reels. Jalur kamera di `src/lib/tourPath.js`; Esc / *Selesai* untuk berhenti.
+- **Pratinjau link** — judul & deskripsi saat link dibagikan (WhatsApp, IG, X) diambil dari `exhibition.js`; gambarnya `public/og.jpg` (1200×630, ganti sesukamu). WhatsApp butuh alamat gambar lengkap: `npm start` mengisinya otomatis; untuk hosting statis, build dengan `SITE_URL=https://domainmu.com npm run build`.
+- **Hemat baterai** — saat tab tidak dilihat (pindah tab / layar HP mati) render 3D dan musik berhenti, lalu lanjut saat kembali; di balik permainan berdua/garis waktu render hanya bila perlu. GPU yang dipakai adalah GPU hemat daya bawaan browser.
 
 ---
 

@@ -9,6 +9,8 @@ import { exhibition } from '../data/exhibition'
  */
 export default function BoothCapture() {
   const { gl, scene, camera } = useThree()
+  // Untuk debugging/alat bantu di console saat dev (mis. membuat gambar pratinjau link)
+  if (import.meta.env.DEV) window.__three = { gl, scene, camera }
 
   useEffect(() => {
     let last = store.get().boothShot

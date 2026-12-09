@@ -2911,3 +2911,247 @@ span.partner__chip {
     min-height: 56px;
   }
 }
+
+/* ---------- Tur sinematik / mode rekam */
+.tour {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  pointer-events: none;
+  color: #fff;
+}
+.tour__bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10vh;
+  background: #000;
+  transform: scaleY(0);
+  transition: transform 1.2s var(--ease);
+}
+.tour--rolling .tour__bar {
+  transform: scaleY(1);
+}
+.tour__bar--top {
+  top: 0;
+  transform-origin: top;
+}
+.tour__bar--bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+.tour__count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  background: rgba(10, 9, 7, 0.45);
+  text-align: center;
+}
+.tour__count-hint {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.tour__count-num {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 120px;
+  line-height: 1;
+  animation: tour-count 1s var(--ease) both;
+}
+@keyframes tour-count {
+  from {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+.tour__cap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(10vh + 5vh);
+  padding: 0 24px;
+  text-align: center;
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+  animation: tour-cap var(--len) var(--ease) both;
+}
+.tour__cap-big {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(30px, 5.4vw, 64px);
+  font-weight: 500;
+  line-height: 1.05;
+}
+.tour__cap-small {
+  margin: 10px 0 0;
+  font-size: 12px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.8);
+}
+@keyframes tour-cap {
+  0% {
+    opacity: 0;
+    transform: translateY(14px);
+    filter: blur(6px);
+  }
+  15%,
+  82% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+  100% {
+    opacity: 0;
+    filter: blur(4px);
+  }
+}
+.tour__end {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  background: radial-gradient(ellipse at center, rgba(20, 16, 12, 0.55), rgba(8, 7, 5, 0.92));
+  animation: fade-in 1.2s var(--ease) both;
+}
+.tour__end-eyebrow {
+  margin: 0;
+  font-size: 12px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+.tour__end-names {
+  margin: 0;
+  font-family: var(--display);
+  font-size: clamp(40px, 8vw, 92px);
+  font-weight: 500;
+  line-height: 1;
+}
+.tour__end-line {
+  margin: 0;
+  font-family: var(--display);
+  font-style: italic;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.75);
+}
+.tour__stop {
+  position: absolute;
+  top: calc(10vh + 14px + var(--safe-t));
+  right: calc(18px + var(--safe-r));
+  padding: 7px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.35);
+  color: rgba(255, 255, 255, 0.8);
+  font: 500 12px var(--body);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0.55;
+  transition: opacity 0.2s;
+}
+.tour__stop:hover {
+  opacity: 1;
+}
+
+/* ---------- Lampion harapan */
+.lantern-label {
+  width: max-content;
+  max-width: 240px;
+  padding: 9px 14px 8px;
+  border-radius: 12px;
+  background: rgba(30, 20, 12, 0.72);
+  border: 1px solid rgba(255, 176, 103, 0.35);
+  box-shadow: 0 0 30px rgba(255, 150, 70, 0.25);
+  color: #fff3e2;
+  text-align: center;
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  animation: fade-in 0.4s var(--ease);
+}
+.lantern-label__text {
+  margin: 0;
+  font-family: var(--display);
+  font-size: 17px;
+  line-height: 1.25;
+}
+.lantern-label__by {
+  margin: 4px 0 0;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #ffb067;
+}
+.lantern-card__input {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1px solid rgba(30, 27, 23, 0.18);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--paper-ink);
+  font: 400 17px/1.4 var(--display);
+  resize: none;
+}
+.lantern-card__input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+.lantern-card__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  gap: 12px;
+}
+.lantern-card__count {
+  font-size: 11px;
+  color: var(--paper-ink-2);
+}
+.lantern-card__list {
+  width: 100%;
+  padding-top: 14px;
+  border-top: 1px solid rgba(30, 27, 23, 0.1);
+}
+.lantern-card__list ul {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  max-height: 180px;
+  overflow: auto;
+}
+.lantern-card__list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 160, 80, 0.1);
+}
+.lantern-card__wish {
+  font-family: var(--display);
+  font-size: 16px;
+  line-height: 1.3;
+}
+.lantern-card__by {
+  flex: none;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #b0652a;
+}

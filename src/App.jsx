@@ -11,6 +11,8 @@ import IntroOverlay from './components/ui/IntroOverlay'
 import { ProgressPanel, Toast, QuizGame, PuzzleGame, TimelineGame, ChestReveal } from './components/ui/ChallengeUI'
 import { ChatPanel } from './components/multiplayer/Together'
 import DuoGames from './components/duo/DuoGames'
+import { TourOverlay, LanternPanel } from './components/ui/Moments'
+import { loadLanterns } from './lib/lanterns'
 import { connect } from './lib/net'
 import { store, useStore, canControl } from './store'
 import { installInput } from './lib/input'
@@ -30,6 +32,7 @@ export default function App() {
   const booth = useStore((s) => s.booth)
   const roomKey = useStore((s) => s.roomKey)
   const chestOpen = useStore((s) => s.activeGame === 'chest')
+  const tour = useStore((s) => !!s.tour)
 
   useGameControls(stageRef)
   useEffect(() => setAudioEnabled(sound), [sound])
@@ -46,13 +49,23 @@ export default function App() {
 
   // Berdua online: tersambung sejak tiket (lobi) supaya tahu pasangan sudah datang atau belum
   useEffect(() => {
-    if (phase === 'menu' || phase === 'playing') connect()
+    if (phase === 'menu' || phase === 'playing') {
+      loadLanterns()
+      connect()
+    }
   }, [phase])
 
   // Siapkan player musik sejak intro, supaya bisa langsung berbunyi saat layar diketuk
   useEffect(() => {
     if (phase === 'intro' || phase === 'menu') preloadMusic()
   }, [phase])
+
+  // Tab tidak dilihat → render 3D dijeda (lihat Experience.jsx)
+  useEffect(() => {
+    const onVis = () => store.set({ hidden: document.hidden })
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   // Laptop layar sentuh: ikuti input yang terakhir dipakai (jari atau mouse)
   useEffect(() => {
@@ -78,7 +91,7 @@ export default function App() {
       {phase === 'loading' && <LoadingScreen />}
       {phase === 'intro' && <IntroOverlay />}
       {phase === 'menu' && <TicketIntro stageRef={stageRef} />}
-      {phase === 'playing' && !booth && <HUD stageRef={stageRef} />}
+      {phase === 'playing' && !booth && !tour && <HUD stageRef={stageRef} />}
       {phase === 'playing' && <PhotoBooth />}
       {phase === 'playing' && (
         <>
@@ -88,10 +101,12 @@ export default function App() {
           <TimelineGame />
           <ChestReveal />
           <DuoGames />
-          <Toast />
+          <LanternPanel />
+          <TourOverlay />
+          {!tour && <Toast />}
         </>
       )}
-      {(phase === 'menu' || phase === 'playing') && <ChatPanel />}
+      {(phase === 'menu' || phase === 'playing') && !tour && <ChatPanel />}
       <PhotoModal stageRef={stageRef} />
       <SettingsPanel />
       {showFps && <FpsCounter />}
