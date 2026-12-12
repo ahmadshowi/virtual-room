@@ -1,0 +1,13 @@
+# Deploy satu klik di Render: Dashboard → New → Blueprint → pilih repo ini.
+# Satu instance saja (daftar ruang & obrolan disimpan di memori server).
+services:
+  - type: web
+    name: ruang-kita
+    runtime: node
+    plan: free
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

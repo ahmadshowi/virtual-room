@@ -38,6 +38,8 @@ Setelah `npm install`, proyek tidak butuh internet lagi.
 
 Ngobrol bisa dari tiket (tombol **Ngobrol**) maupun di dalam museum, dan **pesan tetap sampai walau pasangan belum datang**: server mengingat 80 pesan terakhir per ruang **di memori saja** (bukan di disk). Riwayat hilang kalau server dimulai ulang atau ruang sepi 3 hari. Satu ruang maksimal **2 orang**.
 
+**Deploy cepat (Render):** repo ini sudah berisi `render.yaml`. Masuk ke render.com → *New* → *Blueprint* → pilih repo ini → *Apply*. Beberapa menit kemudian museum online di `https://ruang-kita.onrender.com` (atau nama lain yang tersedia), lengkap dengan mode berdua & ngobrol. Paket gratis tidur setelah ±15 menit tanpa pengunjung; kunjungan pertama setelahnya butuh ±30 detik untuk bangun.
+
 **Hosting:** butuh server Node yang mendukung WebSocket (mis. Railway, Render, Fly.io, VPS). Build: `npm install && npm run build`, start: `npm start`. Jalankan satu instance saja (daftar ruang ada di memori). Di hosting statis biasa (Netlify/Vercel/GitHub Pages) museum tetap jalan, hanya tanpa mode online: tiket menawarkan "Jalan ditemani" versi pendamping otomatis.
 
 Teman di Wi-Fi yang sama bisa mencoba saat `npm run dev`: buka alamat *Network* yang dicetak di terminal.
