@@ -1,5 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
+import { networkInterfaces } from 'node:os'
 import { attachRooms } from './server/rooms.mjs'
 import { exhibition } from './src/data/exhibition.js'
 
@@ -8,6 +9,15 @@ const rooms = {
   name: 'museum-rooms',
   configureServer(server) {
     if (server.httpServer) attachRooms(server.httpServer)
+    // Alamat Wi-Fi Mac (dibaca ulang tiap diminta, karena bisa berubah saat pindah jaringan).
+    // Dipakai link undangan saat museum dibuka lewat localhost, supaya bisa dibuka dari HP.
+    server.middlewares.use('/__lan', (req, res) => {
+      const ip = Object.values(networkInterfaces())
+        .flat()
+        .find((n) => n && n.family === 'IPv4' && !n.internal)?.address
+      res.setHeader('Content-Type', 'application/json')
+      res.end(JSON.stringify({ ip: ip ?? null }))
+    })
   },
 }
 

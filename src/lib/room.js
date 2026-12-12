@@ -33,14 +33,25 @@ export function rememberRoom(code) {
     /* abaikan */
   }
   // Alamat di bilah browser = tautan undangan, supaya gampang dibagikan ulang
-  const url = inviteUrl(code)
+  const url = inviteUrl(code, false)
   if (url !== location.href) window.history.replaceState(null, '', url)
 }
 
+// Saat dev dibuka lewat localhost, link undangan pakai alamat Wi-Fi Mac agar bisa dibuka dari HP
+const isLocalhost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+let lanHost = null
+if (import.meta.env.DEV && isLocalhost) {
+  fetch('/__lan')
+    .then((r) => r.json())
+    .then((d) => (lanHost = d.ip))
+    .catch(() => {})
+}
+
 /** Tautan undangan ke ruang ini */
-export function inviteUrl(code) {
+export function inviteUrl(code, forSharing = true) {
   const url = new URL(location.href)
   url.hash = ''
+  if (lanHost && forSharing) url.hostname = lanHost
   url.searchParams.set(ROOM_KEY, code)
   return url.toString()
 }
