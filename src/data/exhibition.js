@@ -62,12 +62,12 @@ export const exhibition = {
 }
 
 /**
- * Model karakter yang tersedia (Sketchfab, CC BY — lihat README bagian 9).
+ * Model karakter yang tersedia (cowok: Sketchfab CC BY, cewek: Microsoft Rocketbox MIT — lihat README bagian 9).
  * Animasi Idle/Walk/Run sudah tertanam di file GLB (lihat tools/retarget_animations.mjs).
  */
 export const characters = {
   male: { url: '/models/Showi.glb', label: 'cowok' },
-  female: { url: '/models/Fasya.glb', label: 'cewek' },
+  female: { url: '/models/Cewek.glb', label: 'cewek' },
 }
 
 export function personById(id) {

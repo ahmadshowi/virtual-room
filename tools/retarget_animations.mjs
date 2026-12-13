@@ -176,8 +176,9 @@ function syntheticTPose() {
 const hipRatio = tgtT.pos.get(P + 'Hips').y / srcT.pos.get(SRC_PREFIX + 'Hips').y
 const bones = T.order.filter((n) => T.isBone(n) && S.byName[srcName(n.getName())])
 
-// Hapus animasi lama di target
-tgt.getRoot().listAnimations().forEach((a) => a.dispose())
+// Hapus animasi lama di target (KEEP_TPOSE=1: klip TPose dipertahankan, mis. untuk membuat
+// sumber animasi Soldier+Sit+Dance bagi tools/rocketbox/import_rocketbox.mjs)
+tgt.getRoot().listAnimations().forEach((a) => (process.env.KEEP_TPOSE && a.getName() === 'TPose') || a.dispose())
 const buffer = tgt.getRoot().listBuffers()[0]
 
 for (const clip of CLIPS) {

@@ -133,7 +133,7 @@ Di HP kualitas grafis default-nya **Rendah** (bisa dinaikkan di Pengaturan).
 virtual-museum/
 ├── public/                       ← aset statis (disajikan apa adanya)
 │   ├── models/Showi.glb          ← karakter cowok (Ready Player Me, animasi Idle/Walk/Run tertanam)
-│   ├── models/Fasya.glb          ← karakter cewek (Ready Player Me)
+│   ├── models/Cewek.glb          ← karakter cewek (Microsoft Rocketbox Female_Adult_11)
 │   ├── textures/                 ← tekstur lantai & dinding (color/normal/roughness)
 │   ├── photos/                   ← foto resolusi penuh (dimuat saat modal dibuka)
 │   │   └── thumbs/               ← versi kecil untuk tekstur di dinding
@@ -233,13 +233,15 @@ node tools/compress_textures.mjs tmp/karakter-anim.glb public/models/Showi.glb  
 Daftar avatar beserta gambar pratinjaunya ada di https://github.com/microsoft/Microsoft-Rocketbox/tree/master/Assets/Avatars (folder `Adults`, tiap folder punya file `.png` pratinjau). Butuh Python 3 (`pip install numpy pillow`).
 
 ```bash
-# 1. Ambil folder avatar, mis. Female_Adult_15 (berisi Export/*.fbx dan Textures/*.tga)
-# 2. FBX → GLB
-node tools/rocketbox/fbx_to_glb.mjs Female_Adult_15/Export/Female_Adult_15.fbx tmp/Female_Adult_15.glb
+# 1. Ambil folder avatar, mis. Female_Adult_11 (berisi Export/*.fbx dan Textures/*.tga)
+# 2. FBX → GLB (biner FBX2glTF hanya x86: di Mac M1/M2/M3 pasang Rosetta dulu → softwareupdate --install-rosetta)
+node tools/rocketbox/fbx_to_glb.mjs Female_Adult_11/Export/Female_Adult_11.fbx tmp/Female_Adult_11.glb
 # 3. Tekstur → ukuran web
-python tools/rocketbox/convert_textures.py Female_Adult_15/Textures tmp/tex-f15
-# 4. Pasang tekstur + retarget animasi
-node tools/rocketbox/import_rocketbox.mjs tmp/Female_Adult_15.glb tmp/tex-f15 tools/animations/Soldier.glb public/models/Fasya.glb
+python tools/rocketbox/convert_textures.py Female_Adult_11/Textures tmp/tex-f11
+# 4. Sumber animasi Soldier + pose buatan Sit & Dance (sekali saja)
+KEEP_TPOSE=1 node tools/retarget_animations.mjs tools/animations/Soldier.glb tools/animations/Soldier.glb tmp/soldier-plus.glb
+# 5. Pasang tekstur + retarget Idle/Walk/Run/Sit/Dance
+node tools/rocketbox/import_rocketbox.mjs tmp/Female_Adult_11.glb tmp/tex-f11 tmp/soldier-plus.glb public/models/Cewek.glb
 ```
 
 Untuk karakter cowok, ganti nama output menjadi `Showi.glb`, atau ubah `url` di objek `characters` dalam `src/data/exhibition.js`.
@@ -287,7 +289,7 @@ Seluruh arsitektur dibaca dari `src/data/museumLayout.js`. Setiap dinding adalah
 | Aset | Sumber | Lisensi / catatan |
 |---|---|---|
 | `models/Showi.glb` | **"Casual Man -RIGGED-"** oleh NABEEL619 (https://skfb.ly/oXXO6), dibuat dengan Ready Player Me; animasi diretarget dari Soldier.glb oleh `tools/retarget_animations.mjs`. | **CC Attribution 4.0** — nama pembuat wajib dicantumkan. |
-| `models/Fasya.glb` | **"Ready Player Me female character"** oleh readyplayerme (https://sketchfab.com/3d-models/42588cec14bb4e2ba537d6fe94ce4849); animasi diretarget dari Soldier.glb. | **CC BY-NC-SA 4.0** — cantumkan nama pembuat, **tidak untuk komersial**, turunan harus berlisensi sama. |
+| `models/Cewek.glb` | Avatar **Female_Adult_11** dari **Microsoft Rocketbox** (https://github.com/microsoft/Microsoft-Rocketbox); animasi diretarget dari Soldier.glb, pose Sit & Dance buatan sendiri. | **MIT** — boleh untuk komersial, sertakan `models/LICENSE-Rocketbox.md`. |
 | `tools/animations/Soldier.glb` (sumber animasi) | Contoh resmi Three.js; karakter & animasi dari **Mixamo** (Adobe). Hanya dipakai saat build, tidak dimuat website. | Animasi Mixamo bebas royalti untuk proyek pribadi/komersial, tetapi file aslinya tidak boleh dibagikan ulang sebagai aset mentah. |
 | Tekstur (`textures/`) | Dibuat secara prosedural oleh `tools/generate_assets.py` | Buatan sendiri — bebas dipakai |
 | Karya placeholder (`photos/`) | Dibuat secara prosedural oleh `tools/generate_assets.py` | Buatan sendiri — bebas dipakai, tinggal diganti |

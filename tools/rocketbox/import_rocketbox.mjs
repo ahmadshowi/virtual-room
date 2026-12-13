@@ -25,7 +25,8 @@ if (!outPath) {
   console.log('Pemakaian: node tools/rocketbox/import_rocketbox.mjs <avatar.glb> <folder-tekstur> <sumber-animasi.glb> <output.glb>')
   process.exit(1)
 }
-const CLIPS = ['Idle', 'Walk', 'Run']
+// Sit & Dance ikut bila sumber punya (lihat README: Soldier+Sit+Dance via retarget_animations.mjs)
+const CLIPS = ['Idle', 'Walk', 'Run', 'Sit', 'Dance']
 // Idle Soldier adalah kuda-kuda tentara (lutut menekuk). Untuk pengunjung museum,
 // tulang badan & kaki ditarik sebagian ke posisi berdiri tegak (pose rest).
 const IDLE_CALM = 0.6
@@ -232,7 +233,9 @@ const bipRefPos = new THREE.Vector3().setFromMatrixPosition(tRefMat.get('Bip01')
 
 for (const clip of CLIPS) {
   const anim = src.getRoot().listAnimations().find((a) => a.getName() === clip)
-  const duration = Math.max(...anim.listSamplers().map((s) => s.getInput().getMax([])[0]))
+  if (!anim) continue
+  // Pose diam (mis. Sit) tetap diberi durasi 1 s agar klip bisa di-loop
+  const duration = Math.max(...anim.listSamplers().map((s) => s.getInput().getMax([])[0])) || 1
   const frames = Math.round(duration * FPS) + 1
   const times = new Float32Array(frames)
   const out = new Map(mapped.map((b) => [b.getName(), new Float32Array(frames * 4)]))
